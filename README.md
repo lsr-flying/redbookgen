@@ -1,0 +1,132 @@
+# 小红书博客生成器 (RedBookGen)
+
+基于 DeepSeek AI 的小红书图文笔记创作工具，专为财经证券领域设计。输入主题，AI 根据创作工作流自动生成完整的小红书笔记，包含标题、多页图文卡片、正文和标签。
+
+## 功能特性
+
+- 🤖 **AI 智能生成** — 基于 skill.md 工作流，DeepSeek API 驱动
+- 📱 **小红书风格预览** — 手机壳模拟，轮播卡片沉浸式查看
+- 🎨 **富文本渲染** — 支持 **粗体**、##高亮##、>>引用<<、emoji 等格式
+- 🖼️ **图片支持** — AI 生成海报级图片 prompt，一键复制，支持粘贴/上传替换
+- ✏️ **实时编辑** — 标题、文案、标签均可直接编辑，自动保存
+- 💾 **数据持久化** — 文件系统存储，刷新页面可恢复
+- 🔄 **续改优化** — 不满意可基于历史对话继续优化
+- 📤 **HTML 导出** — 导出完整的小红书预览页面
+
+## 技术栈
+
+| 层 | 技术 |
+|------|------|
+| 前端 | React 18 + Vite |
+| 后端 | Node.js + Express |
+| AI | DeepSeek API (OpenAI 兼容 SDK) |
+| 存储 | 文件系统 (JSON) |
+
+## 快速开始
+
+### 前置要求
+
+- Node.js >= 18
+- DeepSeek API Key (https://platform.deepseek.com)
+
+### 安装
+
+```bash
+# 1. 克隆项目
+git clone https://github.com/lsr-flying/redbookgen.git
+cd redbookgen
+
+# 2. 安装依赖
+cd backend && npm install && cd ../frontend && npm install && cd ..
+
+# 3. 配置 API Key
+# 编辑 backend/.env:
+# DEEPSEEK_API_KEY=sk-your-key-here
+```
+
+### 启动
+
+```bash
+# 方式一：一键启动
+./start.sh
+
+# 方式二：分别启动
+# 终端1 - 后端
+cd backend && npm run dev
+
+# 终端2 - 前端
+cd frontend && npm start
+```
+
+访问 http://localhost:5173
+
+### 使用
+
+1. 在左侧输入 DeepSeek API Key
+2. 输入博客主题（如"写一篇新手基金定投入门"）
+3. 点击「✨ 生成」等待 AI 创作
+4. 右侧预览效果，可编辑/复制文案
+5. 不满意可输入新要求后点击「🔄 续改优化」
+6. 图片生成：复制图片 Prompt → 到 Midjourney/豆包等平台生成 → 粘贴回编辑器
+7. 完成后点击「📤 导出HTML」下载
+
+## 项目结构
+
+```
+redbookgen/
+├── backend/              # Node.js 后端
+│   ├── src/
+│   │   ├── index.js          # Express 入口
+│   │   ├── routes/blog.js    # 博客 CRUD + SSE 生成
+│   │   ├── services/
+│   │   │   ├── deepseek.js   # DeepSeek API (skill.md 注入)
+│   │   │   ├── fileStore.js  # 文件系统存储
+│   │   │   └── htmlExporter.js # HTML 导出
+│   │   └── data/             # JSON 数据存储
+│   └── .env
+├── frontend/             # React 前端
+│   ├── src/
+│   │   ├── App.jsx           # 主应用
+│   │   ├── App.css           # 全局样式
+│   │   ├── hooks/useBlog.js  # 数据管理 Hook
+│   │   └── components/
+│   │       ├── LeftPanel.jsx      # 左侧：输入 + 进度 + 日志
+│   │       ├── RightPanel.jsx     # 右侧：预览 + 编辑面板
+│   │       ├── PreviewCard.jsx    # 卡片组件
+│   │       ├── ImageSlot.jsx      # 图片插槽
+│   │       ├── RichContent.jsx    # 富文本渲染
+│   │       └── TitleEditor.jsx    # 标题编辑器
+│   └── index.html
+├── skill.md → ../skill.md   # AI 工作流 prompt
+├── start.sh                  # 一键启动脚本
+└── README.md
+```
+
+## API 接口
+
+| Method | Path | 说明 |
+|--------|------|------|
+| GET | /api/blog | 博客列表 |
+| POST | /api/blog/generate | 生成博客 (SSE) |
+| GET | /api/blog/:id | 博客详情 |
+| PUT | /api/blog/:id | 更新博客 |
+| DELETE | /api/blog/:id | 删除博客 |
+| POST | /api/blog/:id/regenerate | 续改优化 (SSE) |
+| POST | /api/blog/:id/image | 上传图片 |
+| GET | /api/blog/:id/export | 导出 HTML |
+
+## 文案格式标记
+
+在文案中使用以下标记增强展示效果：
+
+| 标记 | 效果 |
+|------|------|
+| `**粗体**` | 红色加粗重点 |
+| `##高亮##` | 荧光笔高亮 |
+| `>>引用<<` | 引用块样式 |
+| `===` | 分隔线 |
+| `💰📈🎯` | emoji 自动放大 |
+
+## 许可证
+
+MIT
