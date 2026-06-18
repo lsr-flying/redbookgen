@@ -11,6 +11,7 @@ const PHASES = [
 
 export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
   const [input, setInput] = useState('')
+  const [pagesCount, setPagesCount] = useState(7)
   const [log, setLog] = useState([])
 
   useEffect(() => {
@@ -20,6 +21,9 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
       return
     }
     setInput(blog.currentBlog.originPrompt || '')
+    if (blog.currentBlog.pages?.length > 0) {
+      setPagesCount(blog.currentBlog.pages.length)
+    }
 
     const history = blog.currentBlog.history || []
     const entries = []
@@ -45,16 +49,16 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
     if (!input.trim()) return
     addLog('user', input)
     setInput('')
-    addLog('ai', '开始生成...')
-    await blog.generate(input)
+    addLog('ai', `开始生成 (${pagesCount}页)...`)
+    await blog.generate(input, null, pagesCount)
   }
 
   const handleRegenerate = async () => {
     if (!input.trim() || !blog.currentBlog) return
     addLog('user', '续改: ' + input)
     setInput('')
-    addLog('ai', '开始续改生成...')
-    await blog.generate(input, blog.currentBlog.id)
+    addLog('ai', `开始续改生成 (${pagesCount}页)...`)
+    await blog.generate(input, blog.currentBlog.id, pagesCount)
   }
 
   const handleSelectChange = async (e) => {
@@ -112,6 +116,14 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
           onChange={e => setInput(e.target.value)}
           placeholder="描述你的博客主题...&#10;例如：写一篇适合新手看的基金定投入门指南"
         />
+        <div className="page-count-row">
+          <label>页数</label>
+          <div className="page-count-controls">
+            <button className="btn btn-outline btn-sm" onClick={() => setPagesCount(p => Math.max(3, p - 1))}>−</button>
+            <span className="page-count-value">{pagesCount}</span>
+            <button className="btn btn-outline btn-sm" onClick={() => setPagesCount(p => Math.min(15, p + 1))}>+</button>
+          </div>
+        </div>
         <div className="input-actions">
           <button
             className="btn btn-primary"

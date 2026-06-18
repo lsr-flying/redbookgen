@@ -41,7 +41,7 @@ export function useBlog() {
 
   useEffect(() => { fetchList() }, [fetchList])
 
-  const generate = useCallback(async (prompt, existingId = null) => {
+  const generate = useCallback(async (prompt, existingId = null, pagesCount = 7) => {
     if (!apiKey) { setError('请先设置 DeepSeek API Key'); return }
     if (!prompt) { setError('请输入描述'); return }
 
@@ -58,7 +58,7 @@ export function useBlog() {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, apiKey })
+        body: JSON.stringify({ prompt, apiKey, pagesCount })
       })
 
       if (!res.ok) {
@@ -212,12 +212,25 @@ export function useBlog() {
     }
   }, [currentBlog, updatePage])
 
+  const generateImage = useCallback(async (pageId, prompt) => {
+    if (!currentBlog) throw new Error('请先创建博客')
+    const res = await fetch(`/api/blog/${currentBlog.id}/generate-image`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, pageId })
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || '图片生成失败')
+    await updatePage(pageId, { imageUrl: data.url })
+    return data.url
+  }, [currentBlog, updatePage])
+
   return {
     blogList, currentBlog, savedMessage, isGenerating,
     currentPhase, phaseMessage, error, apiKey,
     saveApiKey, fetchList, fetchBlog, setCurrentBlog,
     generate, updateBlog, updatePage, saveCurrentBlog,
-    deleteBlog, exportBlog, uploadImage,
+    deleteBlog, exportBlog, uploadImage, generateImage,
     setError
   }
 }

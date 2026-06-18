@@ -35,34 +35,37 @@ export default function RightPanel({ blog }) {
   const handleDotClick = (idx) => setCurrentPage(idx)
 
   return (
-    <div className="right-panel">
+    <div className="right-panel" style={{ position: 'relative' }}>
+      {blog.isGenerating && (
+        <div className="gen-modal-overlay">
+          <div className="gen-modal-content">
+            <div className="gen-spinner" />
+            <div className="gen-phase">{blog.phaseMessage || '生成中...'}</div>
+            <div className="gen-progress">
+              {PHASE_ORDER.map((pid, i) => {
+                const curIdx = PHASE_ORDER.indexOf(blog.currentPhase)
+                const done = i < curIdx; const active = i === curIdx
+                return (
+                  <div key={pid} className={`gen-dot ${done?'done':''} ${active?'active':''}`}>
+                    <div className="gen-dot-inner" />
+                  </div>
+                )
+              })}
+            </div>
+            <div className="gen-progress-bar">
+              <div className="gen-progress-fill" style={{ width: `${((PHASE_ORDER.indexOf(blog.currentPhase) + 1) / 6) * 100}%` }} />
+            </div>
+          </div>
+        </div>
+      )}
       <div className="rp-layout">
         <div className="rp-phone-col">
-          <div className="phone-frame" ref={phoneRef} style={{ position: 'relative' }}>
-            {blog.isGenerating && (
-              <div className="gen-overlay">
-                <div className="gen-spinner" />
-                <div className="gen-phase">{blog.phaseMessage || '生成中...'}</div>
-                <div className="gen-progress">
-                  {PHASE_ORDER.map((pid, i) => {
-                    const curIdx = PHASE_ORDER.indexOf(blog.currentPhase)
-                    const done = i < curIdx; const active = i === curIdx
-                    return (
-                      <div key={pid} className={`gen-dot ${done?'done':''} ${active?'active':''}`}>
-                        <div className="gen-dot-inner" />
-                      </div>
-                    )
-                  })}
-                </div>
-                <div className="gen-progress-bar">
-                  <div className="gen-progress-fill" style={{ width: `${((PHASE_ORDER.indexOf(blog.currentPhase) + 1) / 6) * 100}%` }} />
-                </div>
-              </div>
-            )}
+          <div className="phone-frame" ref={phoneRef}>
               {pages.map((page, i) => (
                 <div key={page.id || i} style={{ display: i === currentPage ? '' : 'none' }}>
                   <PreviewCard page={page} index={i} total={totalPages || 1} currentPage={currentPage}
                     onUpdatePage={blog.updatePage} onUploadImage={blog.uploadImage}
+                    onGenerateImage={blog.generateImage}
                     onPrev={handlePrev} onNext={handleNext} onDotClick={handleDotClick} />
                 </div>
               ))}
@@ -89,10 +92,23 @@ export default function RightPanel({ blog }) {
 
           <div className="rp-body-area">
             <div className="rp-section-label">
-              正文
-              <span className="rp-toggle-btn" onClick={() => setBodyEditing(!bodyEditing)}>
-                {bodyEditing ? '👁 预览' : '✏️ 编辑'}
-              </span>
+              <span>正文</span>
+              <div className="rp-section-actions">
+                <span className="rp-section-action" onClick={() => setBodyEditing(!bodyEditing)}>
+                  {bodyEditing ? '👁 预览' : '✏️ 编辑'}
+                </span>
+                {!bodyEditing && (
+                  <span className="rp-section-action copy" onClick={async (e) => {
+                    e.stopPropagation()
+                    try {
+                      await navigator.clipboard.writeText(blog.currentBlog.body || '')
+                      setBodyCopied(true)
+                      setTimeout(() => setBodyCopied(false), 1500)
+                    } catch {}
+                  }}>{bodyCopied ? '✅ 已复制' : '📋 复制'}
+                  </span>
+                )}
+              </div>
             </div>
             {bodyEditing ? (
               <textarea className="rp-body-textarea"
@@ -103,17 +119,6 @@ export default function RightPanel({ blog }) {
             ) : (
               <div className="rp-body-preview" onClick={() => setBodyEditing(true)}>
                 <RichContent text={blog.currentBlog.body || ''} />
-                <div className="text-toolbar">
-                  <span className="toolbar-btn" onClick={(e) => { e.stopPropagation(); setBodyEditing(true) }}>✏️</span>
-                  <span className="toolbar-btn" onClick={async (e) => {
-                    e.stopPropagation()
-                    try {
-                      await navigator.clipboard.writeText(blog.currentBlog.body || '')
-                      setBodyCopied(true)
-                      setTimeout(() => setBodyCopied(false), 1500)
-                    } catch {}
-                  }}>{bodyCopied ? '✅' : '📋'}</span>
-                </div>
               </div>
             )}
           </div>

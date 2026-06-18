@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid'
 import multer from 'multer'
 import { listBlogs, getBlog, saveBlog, deleteBlog, saveImage } from '../services/fileStore.js'
 import { generateBlog } from '../services/deepseek.js'
+import { generateImage } from '../services/imageGen.js'
 
 const router = Router()
 const upload = multer({ storage: multer.memoryStorage() })
@@ -48,7 +49,7 @@ router.delete('/:id', async (req, res) => {
 })
 
 router.post('/generate', async (req, res) => {
-  const { prompt, history, apiKey } = req.body
+  const { prompt, history, apiKey, pagesCount } = req.body
   if (!prompt || !apiKey) return res.status(400).json({ error: '缺少 prompt 或 apiKey' })
 
   const blogId = uuidv4()
@@ -85,6 +86,7 @@ router.post('/generate', async (req, res) => {
     const result = await generateBlog({
       userInput: prompt,
       apiKey,
+      pagesCount: pagesCount || 7,
       history: blog.history,
       onPhase: (phase, message) => {
         blog.phase = phase
@@ -118,7 +120,7 @@ router.post('/generate', async (req, res) => {
 })
 
 router.post('/:id/regenerate', async (req, res) => {
-  const { prompt, apiKey } = req.body
+  const { prompt, apiKey, pagesCount } = req.body
   if (!prompt || !apiKey) return res.status(400).json({ error: '缺少 prompt 或 apiKey' })
 
   const existing = await getBlog(req.params.id)
@@ -141,6 +143,7 @@ router.post('/:id/regenerate', async (req, res) => {
     const result = await generateBlog({
       userInput: prompt,
       apiKey,
+      pagesCount: pagesCount || 7,
       history: existing.history || [],
       onPhase: (phase, message) => {
         existing.phase = phase
@@ -196,6 +199,32 @@ router.post('/:id/image', upload.single('image'), async (req, res) => {
     res.json({ url })
   } catch (err) {
     res.status(500).json({ error: err.message })
+  }
+})
+
+router.post('/:id/generate-image', async (req, res) => {
+  const { prompt, pageId } = req.body
+  if (!prompt) return res.status(400).json({ error: '缺少 prompt' })
+
+  try {
+    const blog = await getBlog(req.params.id)
+    if (!blog) return res.status(404).json({ error: '博客不存在' })
+
+    const imageUrl = await generateImage(prompt)
+
+    const imgRes = await fetch(imageUrl)
+    const buffer = Buffer.from(await imgRes.arrayBuffer())
+    const url = await saveImage(req.params.id, `gen-${pageId}.png`, buffer)
+
+    if (pageId) {
+      const page = blog.pages.find(p => p.id === pageId)
+      if (page) page.imageUrl = url
+      await saveBlog(blog)
+    }
+
+    res.json({ url })
+  } catch (err) {
+    res.status(500).json({ error: `图片生成失败: ${err.message}` })
   }
 })
 

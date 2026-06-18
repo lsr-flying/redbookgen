@@ -4,7 +4,7 @@ import RichContent from './RichContent.jsx'
 
 const TYPE_LABELS = { cover: '封面', content: '正文', footer: '尾页' }
 
-export default function PreviewCard({ page, index, total, onUpdatePage, onUploadImage, onPrev, onNext, onDotClick, currentPage }) {
+export default function PreviewCard({ page, index, total, onUpdatePage, onUploadImage, onGenerateImage, onPrev, onNext, onDotClick, currentPage }) {
   const [editing, setEditing] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -27,6 +27,7 @@ export default function PreviewCard({ page, index, total, onUpdatePage, onUpload
         page={page}
         onUpload={onUploadImage}
         onUpdate={onUpdatePage}
+        onGenerateImage={onGenerateImage}
       />
       {total > 1 && (
         <div className="carousel-nav">
@@ -51,8 +52,8 @@ export default function PreviewCard({ page, index, total, onUpdatePage, onUpload
         <div className="page-content preview" onClick={() => setEditing(true)}>
           <RichContent text={page.content} />
           <div className="text-toolbar">
-            <span className="toolbar-btn" onClick={(e) => { e.stopPropagation(); setEditing(true) }}>✏️</span>
-            <span className="toolbar-btn" onClick={handleCopy}>{copied ? '✅' : '📋'}</span>
+            <span className="toolbar-btn" onClick={(e) => { e.stopPropagation(); setEditing(true) }}>✏️ 编辑</span>
+            <span className="toolbar-btn" onClick={handleCopy}>{copied ? '✅ 已复制' : '📋 复制'}</span>
           </div>
         </div>
       )}

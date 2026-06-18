@@ -1,10 +1,14 @@
 import React, { useRef, useState } from 'react'
+import ImageGenModal from './ImageGenModal.jsx'
 
-export default function ImageSlot({ page, onUpload, onUpdate }) {
+export default function ImageSlot({ page, onUpload, onUpdate, onGenerateImage }) {
   const fileInputRef = useRef(null)
   const [copied, setCopied] = useState(false)
+  const [imgCopied, setImgCopied] = useState(false)
+  const [showGenModal, setShowGenModal] = useState(false)
 
-  const handleCopyPrompt = async () => {
+  const handleCopyPrompt = async (e) => {
+    e.stopPropagation()
     try {
       await navigator.clipboard.writeText(page.imagePrompt || '')
       setCopied(true)
@@ -12,7 +16,28 @@ export default function ImageSlot({ page, onUpload, onUpdate }) {
     } catch {}
   }
 
-  const handlePaste = async (e) => {
+  const handleCopyImage = async (e) => {
+    e.stopPropagation()
+    try {
+      const res = await fetch(page.imageUrl)
+      const blob = await res.blob()
+      await navigator.clipboard.write([
+        new ClipboardItem({ [blob.type]: blob })
+      ])
+      setImgCopied(true)
+      setTimeout(() => setImgCopied(false), 2000)
+    } catch {}
+  }
+
+  const handleDownload = (e) => {
+    e.stopPropagation()
+    const a = document.createElement('a')
+    a.href = page.imageUrl
+    a.download = `page-${page.id}.png`
+    a.click()
+  }
+
+  const handlePaste = (e) => {
     const items = e.clipboardData?.items
     if (!items) return
     for (const item of items) {
@@ -31,17 +56,35 @@ export default function ImageSlot({ page, onUpload, onUpdate }) {
 
   if (page.imageUrl) {
     return (
-      <div className="image-slot has-image" onClick={() => fileInputRef.current?.click()}>
-        <img src={page.imageUrl} alt="配图" />
-        <div className="reupload-hint">点击替换图片</div>
-        {page.imagePrompt && (
-          <button className="copy-btn-overlay" onClick={(e) => { e.stopPropagation(); handleCopyPrompt() }}>
-            {copied ? '✅' : '📋 复制Prompt'}
-          </button>
-        )}
-        <button className="remove-btn" onClick={(e) => { e.stopPropagation(); onUpdate(page.id, { imageUrl: null }) }}>✕</button>
+      <div className="image-slot has-image">
+        <img src={page.imageUrl} alt="配图" onClick={() => fileInputRef.current?.click()} />
+        <div className="image-overlay">
+          <span className="overlay-btn gen" onClick={(e) => { e.stopPropagation(); setShowGenModal(true) }}>
+            🎨 AI生成
+          </span>
+          <span className="overlay-btn" onClick={(e) => { e.stopPropagation(); handleCopyPrompt(e) }}>
+            {copied ? '✅' : '📋'} 复制Prompt
+          </span>
+          <span className="overlay-btn" onClick={handleCopyImage}>
+            {imgCopied ? '✅' : '📋'} 复制图片
+          </span>
+          <span className="overlay-btn" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click() }}>
+            🔄 替换
+          </span>
+          <span className="overlay-btn" onClick={handleDownload}>
+            ⬇ 下载
+          </span>
+          <span className="overlay-btn remove" onClick={(e) => { e.stopPropagation(); onUpdate(page.id, { imageUrl: null }) }}>
+            ✕ 删除
+          </span>
+        </div>
         <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }}
           onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(page.id, f) }} />
+        {showGenModal && (
+          <ImageGenModal prompt={page.imagePrompt}
+            onClose={() => setShowGenModal(false)}
+            onGenerate={async (p) => { await onGenerateImage(page.id, p) }} />
+        )}
       </div>
     )
   }
@@ -53,9 +96,12 @@ export default function ImageSlot({ page, onUpload, onUpdate }) {
         <div className="icon">🖼️</div>
         <div>粘贴 / 拖拽 / 点击上传图片</div>
         {page.imagePrompt && (
-          <div>
-            <button className="copy-btn" onClick={(e) => { e.stopPropagation(); handleCopyPrompt() }}>
+          <div className="prompt-actions">
+            <button className="copy-btn" onClick={(e) => { e.stopPropagation(); handleCopyPrompt(e) }}>
               {copied ? '✅ 已复制' : '📋 复制图片Prompt'}
+            </button>
+            <button className="gen-btn" onClick={(e) => { e.stopPropagation(); setShowGenModal(true) }}>
+              🎨 AI生成
             </button>
             <div className="prompt-preview">{page.imagePrompt}</div>
           </div>
@@ -63,6 +109,11 @@ export default function ImageSlot({ page, onUpload, onUpdate }) {
       </div>
       <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }}
         onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(page.id, f) }} />
+      {showGenModal && (
+        <ImageGenModal prompt={page.imagePrompt}
+          onClose={() => setShowGenModal(false)}
+          onGenerate={async (p) => { await onGenerateImage(page.id, p) }} />
+      )}
     </div>
   )
 }

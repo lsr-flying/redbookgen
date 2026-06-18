@@ -6,6 +6,10 @@ echo "============================================"
 echo "  小红书博客生成器 - 启动脚本"
 echo "============================================"
 
+# Kill any lingering processes on our ports
+lsof -ti tcp:3001 | xargs kill -9 2>/dev/null
+lsof -ti tcp:5173 -ti tcp:5174 | xargs kill -9 2>/dev/null
+
 # Check .env
 if ! grep -q "sk-" "$PROJECT_DIR/backend/.env" 2>/dev/null; then
   echo ""
