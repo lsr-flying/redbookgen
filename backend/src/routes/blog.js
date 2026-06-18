@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { v4 as uuidv4 } from 'uuid'
 import multer from 'multer'
 import { listBlogs, getBlog, saveBlog, deleteBlog, saveImage } from '../services/fileStore.js'
-import { generateBlog } from '../services/deepseek.js'
+import { generateBlog, suggestTopics, recommendConfig } from '../services/deepseek.js'
 import { generateImage } from '../services/imageGen.js'
 
 const router = Router()
@@ -48,9 +48,29 @@ router.delete('/:id', async (req, res) => {
   }
 })
 
+router.post('/recommend', async (req, res) => {
+  const { prompt } = req.body
+  if (!prompt) return res.status(400).json({ error: '缺少 prompt' })
+  try {
+    const result = await recommendConfig(prompt)
+    res.json(result)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+router.post('/suggest-topics', async (req, res) => {
+  try {
+    const topics = await suggestTopics()
+    res.json({ topics })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
 router.post('/generate', async (req, res) => {
-  const { prompt, history, apiKey, pagesCount } = req.body
-  if (!prompt || !apiKey) return res.status(400).json({ error: '缺少 prompt 或 apiKey' })
+  const { prompt, history, pagesCount, config } = req.body
+  if (!prompt) return res.status(400).json({ error: "缺少 prompt" })
 
   const blogId = uuidv4()
   let blog = {
@@ -85,9 +105,8 @@ router.post('/generate', async (req, res) => {
   try {
     const result = await generateBlog({
       userInput: prompt,
-      apiKey,
       pagesCount: pagesCount || 7,
-      history: blog.history,
+      config: config || {},      history: blog.history,
       onPhase: (phase, message) => {
         blog.phase = phase
         sendEvent('phase', { phase, message })
@@ -120,8 +139,8 @@ router.post('/generate', async (req, res) => {
 })
 
 router.post('/:id/regenerate', async (req, res) => {
-  const { prompt, apiKey, pagesCount } = req.body
-  if (!prompt || !apiKey) return res.status(400).json({ error: '缺少 prompt 或 apiKey' })
+  const { prompt, pagesCount, config } = req.body
+  if (!prompt) return res.status(400).json({ error: "缺少 prompt" })
 
   const existing = await getBlog(req.params.id)
   if (!existing) return res.status(404).json({ error: '博客不存在' })
@@ -142,8 +161,8 @@ router.post('/:id/regenerate', async (req, res) => {
   try {
     const result = await generateBlog({
       userInput: prompt,
-      apiKey,
       pagesCount: pagesCount || 7,
+      config: config || {},
       history: existing.history || [],
       onPhase: (phase, message) => {
         existing.phase = phase
@@ -190,11 +209,7 @@ router.post('/:id/image', upload.single('image'), async (req, res) => {
 
     const url = await saveImage(req.params.id, req.file.originalname, req.file.buffer)
 
-    if (pageId) {
-      const page = blog.pages.find(p => p.id === pageId)
-      if (page) page.imageUrl = url
-      await saveBlog(blog)
-    }
+
 
     res.json({ url })
   } catch (err) {
@@ -216,11 +231,7 @@ router.post('/:id/generate-image', async (req, res) => {
     const buffer = Buffer.from(await imgRes.arrayBuffer())
     const url = await saveImage(req.params.id, `gen-${pageId}.png`, buffer)
 
-    if (pageId) {
-      const page = blog.pages.find(p => p.id === pageId)
-      if (page) page.imageUrl = url
-      await saveBlog(blog)
-    }
+
 
     res.json({ url })
   } catch (err) {

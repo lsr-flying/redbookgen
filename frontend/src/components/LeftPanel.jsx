@@ -1,18 +1,33 @@
-import React, { useState, useEffect } from 'react'
-
-const PHASES = [
-  { id: 'phase-0', label: 'Phase 0  模式判断' },
-  { id: 'phase-1', label: 'Phase 1  初稿创作' },
-  { id: 'phase-1.5', label: 'Phase 1.5  审校优化' },
-  { id: 'phase-2', label: 'Phase 2  风格迁移+适配' },
-  { id: 'phase-2.5', label: 'Phase 2.5  爆款评分' },
-  { id: 'phase-3', label: 'Phase 3  配图生成' }
-]
+import React, { useState, useEffect, useRef } from 'react'
+import GenConfigModal from './GenConfigModal.jsx'
+import TopicSuggestModal from './TopicSuggestModal.jsx'
 
 export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
   const [input, setInput] = useState('')
-  const [pagesCount, setPagesCount] = useState(7)
   const [log, setLog] = useState([])
+  const [showConfigModal, setShowConfigModal] = useState(false)
+  const [recommended, setRecommended] = useState(null)
+  const [hint, setHint] = useState(null)
+  const hintTimer = useRef(null)
+  const pendingText = useRef('')
+  const [skipConfig, setSkipConfig] = useState(false)
+  const [showSuggestModal, setShowSuggestModal] = useState(false)
+  const [showRecommendLoading, setShowRecommendLoading] = useState(false)
+
+  const showHint = (msg) => {
+    setHint(msg)
+    if (hintTimer.current) clearTimeout(hintTimer.current)
+    hintTimer.current = setTimeout(() => setHint(null), 2000)
+  }
+
+  useEffect(() => {
+    return () => { if (hintTimer.current) clearTimeout(hintTimer.current) }
+  }, [])
+
+  const isDuplicate = (text) => {
+    if (!text) return false
+    return log.some(e => e.text === text || e.text === '续改: ' + text)
+  }
 
   useEffect(() => {
     if (!blog.currentBlog) {
@@ -20,142 +35,125 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
       setLog([])
       return
     }
-    setInput(blog.currentBlog.originPrompt || '')
-    if (blog.currentBlog.pages?.length > 0) {
-      setPagesCount(blog.currentBlog.pages.length)
-    }
-
     const history = blog.currentBlog.history || []
     const entries = []
     for (const msg of history) {
-      if (msg.role === 'system') continue
-      let text = msg.content
-      try { const j = JSON.parse(text); text = j.body || j.title || text } catch {}
-      if (text.length > 200) text = text.slice(0, 200) + '...'
-      entries.push({
-        type: msg.role === 'user' ? 'user' : 'ai',
-        text,
-        time: msg.role === 'user' ? '用户' : 'AI'
-      })
+      if (msg.role !== 'user') continue
+      let t = msg.content
+      try { const j = JSON.parse(t); t = j.body || j.title || t } catch {}
+      if (t.length > 200) t = t.slice(0, 200) + '...'
+      entries.push({ type: 'user', text: t, time: new Date().toLocaleTimeString() })
     }
     setLog(entries)
   }, [blog.currentBlog?.id])
 
-  const addLog = (type, text) => {
-    setLog(prev => [...prev, { type, text, time: new Date().toLocaleTimeString() }])
+  const addLog = (text) => {
+    setLog(prev => [...prev, { type: 'user', text, time: new Date().toLocaleTimeString() }])
   }
 
   const handleGenerate = async () => {
-    if (!input.trim()) return
-    addLog('user', input)
+    const text = input.trim()
+    if (!text) return
+    if (isDuplicate(text)) {
+      showHint('⚠ 这句话已经在日志中，请换一个描述')
+      return
+    }
+    pendingText.current = text
+    blog.setCurrentBlog(null)
+    setShowRecommendLoading(true)
+    setRecommended(null)
+    blog.recommendConfig(text).then(r => {
+      if (r) setRecommended(r)
+    }).catch(() => {}).finally(() => {
+      setShowRecommendLoading(false)
+      setShowConfigModal(true)
+    })
+  }
+
+  const handleStartGeneration = async (config) => {
+    const text = pendingText.current
+    if (!text) return
+    await blog.generate(text, null, config)
+    addLog(text)
     setInput('')
-    addLog('ai', `开始生成 (${pagesCount}页)...`)
-    await blog.generate(input, null, pagesCount)
+  }
+
+  const handleRegenStart = async (config) => {
+    const text = pendingText.current
+    if (!text) return
+    await blog.generate(text, blog.currentBlog.id, config)
+    addLog('续改: ' + text)
+    setInput('')
   }
 
   const handleRegenerate = async () => {
-    if (!input.trim() || !blog.currentBlog) return
-    addLog('user', '续改: ' + input)
-    setInput('')
-    addLog('ai', `开始续改生成 (${pagesCount}页)...`)
-    await blog.generate(input, blog.currentBlog.id, pagesCount)
+    const text = input.trim()
+    if (!text || !blog.currentBlog) return
+    if (isDuplicate(text)) {
+      showHint('⚠ 这句话已经在日志中，请换一个描述')
+      return
+    }
+    pendingText.current = text
+    setSkipConfig(true)
+    setShowConfigModal(true)
+  }
+
+  const handleSuggestTopic = async () => {
+    try {
+      const res = await fetch('/api/blog/suggest-topics', { method: 'POST' })
+      const data = await res.json()
+      return data.topics || []
+    } catch { return [] }
+  }
+
+  const handleUseTopic = (topic) => {
+    if (!topic) return
+    setInput(topic.prompt)
+    setShowSuggestModal(false)
   }
 
   const handleSelectChange = async (e) => {
     const val = e.target.value
-    if (!val || val === '__new__') {
-      onNewBlog()
-    } else {
-      onSelectBlog(val)
-    }
+    if (!val || val === '__new__') onNewBlog()
+    else onSelectBlog(val)
   }
 
-  const getPhaseStatus = (phaseId) => {
-    if (!blog.currentPhase) return ''
-    const phases = PHASES.map(p => p.id)
-    const currentIdx = phases.indexOf(blog.currentPhase)
-    const thisIdx = phases.indexOf(phaseId)
-    if (blog.currentPhase === 'completed') return 'completed'
-    if (thisIdx < currentIdx) return 'completed'
-    if (thisIdx === currentIdx) return 'active'
-    return ''
-  }
+  const showGenerateBtn = !blog.currentBlog || blog.currentBlog.status !== 'completed'
 
   return (
     <div className="left-panel">
       <div className="panel-header">
         <h1>小红书生成器</h1>
-        <button className="btn btn-outline btn-sm" onClick={() => onNewBlog()}>
-          + 新建
-        </button>
+        <button className="btn btn-outline btn-sm" onClick={() => onNewBlog()}>+ 新建</button>
       </div>
 
       <div className="blog-selector">
         <select value={blog.currentBlog?.id || ''} onChange={handleSelectChange}>
           <option value="">—— 新博客 ——</option>
-          {blog.blogList.map(b => (
-            <option key={b.id} value={b.id}>{b.title || '未命名'}</option>
-          ))}
+          {blog.blogList.map(b => (<option key={b.id} value={b.id}>{b.title || '未命名'}</option>))}
           <option value="__new__">+ 新建博客</option>
         </select>
       </div>
 
-      <div className="api-key-section">
-        <label>DeepSeek API Key</label>
-        <input
-          type="password"
-          value={blog.apiKey}
-          onChange={e => blog.saveApiKey(e.target.value)}
-          placeholder="sk-..."
-        />
-      </div>
-
       <div className="input-section">
-        <textarea
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          placeholder="描述你的博客主题...&#10;例如：写一篇适合新手看的基金定投入门指南"
-        />
-        <div className="page-count-row">
-          <label>页数</label>
-          <div className="page-count-controls">
-            <button className="btn btn-outline btn-sm" onClick={() => setPagesCount(p => Math.max(3, p - 1))}>−</button>
-            <span className="page-count-value">{pagesCount}</span>
-            <button className="btn btn-outline btn-sm" onClick={() => setPagesCount(p => Math.min(15, p + 1))}>+</button>
-          </div>
-        </div>
+        <button className="btn btn-outline btn-sm btn-suggest" onClick={() => setShowSuggestModal(true)}>
+          💡 帮我想一个主题
+        </button>
+        <textarea value={input} onChange={e => setInput(e.target.value)}
+          placeholder="描述你的博客主题...&#10;例如：写一篇适合新手看的基金定投入门指南" />
         <div className="input-actions">
-          <button
-            className="btn btn-primary"
-            onClick={handleGenerate}
-            disabled={blog.isGenerating || !input.trim()}
-          >
-            {blog.isGenerating ? '生成中...' : '✨ 生成'}
-          </button>
-          <button
-            className="btn btn-secondary"
-            onClick={handleRegenerate}
-            disabled={blog.isGenerating || !input.trim() || !blog.currentBlog}
-          >
-            🔄 续改优化
+          {showGenerateBtn && (
+            <button className="btn btn-primary" onClick={handleGenerate}
+              disabled={blog.isGenerating || !input.trim()}>
+              {blog.isGenerating ? '生成中...' : '✨ 生成'}
+            </button>
+          )}
+          <button className="btn btn-secondary" onClick={handleRegenerate}
+            disabled={blog.isGenerating || !input.trim() || !blog.currentBlog}>
+            {blog.isGenerating ? '生成中...' : '🔄 续改优化'}
           </button>
         </div>
-      </div>
-
-      <div className="progress-section">
-        <h3>📊 生成进度 {blog.phaseMessage && `— ${blog.phaseMessage}`}</h3>
-        <div className="phase-list">
-          {PHASES.map(p => {
-            const status = getPhaseStatus(p.id)
-            const icon = status === 'completed' ? '✅' : status === 'active' ? '⏳' : '⬜'
-            return (
-              <div key={p.id} className={`phase-item ${status}`}>
-                <span className="phase-icon">{icon}</span>
-                {p.label}
-              </div>
-            )
-          })}
-        </div>
+        {hint && <div className="input-hint">{hint}</div>}
       </div>
 
       <div className="log-section">
@@ -166,8 +164,8 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
           </div>
         )}
         {log.map((entry, i) => (
-          <div key={i} className={`log-entry ${entry.type}`}>
-            <div className="log-label">{entry.type === 'ai' ? '🤖 AI' : '🧑 你'} {entry.time}</div>
+          <div key={i} className="log-entry user">
+            <div className="log-label">🧑 你 {entry.time}</div>
             {entry.text}
           </div>
         ))}
@@ -178,6 +176,36 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
           <span>⚠ {blog.error}</span>
           <button onClick={() => blog.setError(null)}>✕</button>
         </div>
+      )}
+
+      {showRecommendLoading && (
+        <div className="modal-overlay">
+          <div className="genconfig-modal" style={{ width: 360, padding: 40, textAlign: 'center' }}>
+            <div className="gen-spinner" style={{ margin: '0 auto 16px' }} />
+            <div style={{ fontSize: 15, color: '#555' }}>AI 正在分析你的主题...</div>
+            <div style={{ fontSize: 12, color: '#999', marginTop: 6 }}>根据你的描述推荐最佳配置</div>
+          </div>
+        </div>
+      )}
+
+      {showSuggestModal && (
+        <TopicSuggestModal
+          onClose={() => setShowSuggestModal(false)}
+          onSelect={handleUseTopic}
+          onRegenerate={handleSuggestTopic}
+        />
+      )}
+
+      {showConfigModal && (
+        <GenConfigModal
+          blog={blog}
+          prompt={pendingText.current}
+          initialConfig={recommended?.config}
+          reason={recommended?.reason}
+          skipConfig={skipConfig}
+          onClose={() => { setShowConfigModal(false); setSkipConfig(false) }}
+          onStartGeneration={skipConfig ? handleRegenStart : handleStartGeneration}
+        />
       )}
     </div>
   )

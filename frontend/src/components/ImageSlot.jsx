@@ -63,7 +63,7 @@ export default function ImageSlot({ page, onUpload, onUpdate, onGenerateImage })
             🎨 AI生成
           </span>
           <span className="overlay-btn" onClick={(e) => { e.stopPropagation(); handleCopyPrompt(e) }}>
-            {copied ? '✅' : '📋'} 复制Prompt
+            {copied ? '✅' : '📋'} 复制提示词
           </span>
           <span className="overlay-btn" onClick={handleCopyImage}>
             {imgCopied ? '✅' : '📋'} 复制图片
@@ -83,7 +83,8 @@ export default function ImageSlot({ page, onUpload, onUpdate, onGenerateImage })
         {showGenModal && (
           <ImageGenModal prompt={page.imagePrompt}
             onClose={() => setShowGenModal(false)}
-            onGenerate={async (p) => { await onGenerateImage(page.id, p) }} />
+            onGenerate={async (p) => { return await onGenerateImage(page.id, p) }}
+            onSave={(url) => onUpdate(page.id, { imageUrl: url })} />
         )}
       </div>
     )
@@ -98,7 +99,7 @@ export default function ImageSlot({ page, onUpload, onUpdate, onGenerateImage })
         {page.imagePrompt && (
           <div className="prompt-actions">
             <button className="copy-btn" onClick={(e) => { e.stopPropagation(); handleCopyPrompt(e) }}>
-              {copied ? '✅ 已复制' : '📋 复制图片Prompt'}
+              {copied ? '✅ 已复制' : '📋 复制图片提示词'}
             </button>
             <button className="gen-btn" onClick={(e) => { e.stopPropagation(); setShowGenModal(true) }}>
               🎨 AI生成
@@ -112,7 +113,8 @@ export default function ImageSlot({ page, onUpload, onUpdate, onGenerateImage })
       {showGenModal && (
         <ImageGenModal prompt={page.imagePrompt}
           onClose={() => setShowGenModal(false)}
-          onGenerate={async (p) => { await onGenerateImage(page.id, p) }} />
+          onGenerate={async (p) => { return await onGenerateImage(page.id, p) }}
+          onSave={(url) => onUpdate(page.id, { imageUrl: url })} />
       )}
     </div>
   )

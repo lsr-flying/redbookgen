@@ -1,7 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 
-const API_KEY_STORAGE_KEY = 'redbookgen_api_key'
-
 export function useBlog() {
   const [blogList, setBlogList] = useState([])
   const [currentBlog, setCurrentBlog] = useState(null)
@@ -10,12 +8,6 @@ export function useBlog() {
   const [phaseMessage, setPhaseMessage] = useState('')
   const [error, setError] = useState(null)
   const [savedMessage, setSavedMessage] = useState(null)
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem(API_KEY_STORAGE_KEY) || '')
-
-  const saveApiKey = useCallback((key) => {
-    setApiKey(key)
-    localStorage.setItem(API_KEY_STORAGE_KEY, key)
-  }, [])
 
   const fetchList = useCallback(async () => {
     try {
@@ -39,10 +31,21 @@ export function useBlog() {
     }
   }, [])
 
+    const recommendConfig = useCallback(async (prompt) => {
+    const res = await fetch("/api/blog/recommend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt })
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || "推荐失败")
+    setCurrentBlog(null)
+    return data
+  }, [])
+
   useEffect(() => { fetchList() }, [fetchList])
 
-  const generate = useCallback(async (prompt, existingId = null, pagesCount = 7) => {
-    if (!apiKey) { setError('请先设置 DeepSeek API Key'); return }
+  const generate = useCallback(async (prompt, existingId = null, config = {}) => {
     if (!prompt) { setError('请输入描述'); return }
 
     setError(null)
@@ -58,7 +61,7 @@ export function useBlog() {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, apiKey, pagesCount })
+        body: JSON.stringify({ prompt, pagesCount: config.pagesCount || 7, config })
       })
 
       if (!res.ok) {
@@ -82,12 +85,12 @@ export function useBlog() {
           processEvent(part)
         }
       }
-      processEvent(buf) // leftover
+      processEvent(buf)
     } catch (e) {
       setError(e.message)
       setIsGenerating(false)
     }
-  }, [apiKey])
+  }, [])
 
   function processEvent(raw) {
     const lines = raw.split('\n')
@@ -121,7 +124,6 @@ export function useBlog() {
         setIsGenerating(false)
         break
       case 'blog-created':
-        setCurrentBlog(data)
         break
     }
   }
@@ -221,14 +223,13 @@ export function useBlog() {
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.error || '图片生成失败')
-    await updatePage(pageId, { imageUrl: data.url })
     return data.url
-  }, [currentBlog, updatePage])
+  }, [currentBlog])
 
   return {
-    blogList, currentBlog, savedMessage, isGenerating,
-    currentPhase, phaseMessage, error, apiKey,
-    saveApiKey, fetchList, fetchBlog, setCurrentBlog,
+    blogList, currentBlog, savedMessage, isGenerating, recommendConfig,
+    currentPhase, phaseMessage, error,
+    fetchList, fetchBlog, setCurrentBlog,
     generate, updateBlog, updatePage, saveCurrentBlog,
     deleteBlog, exportBlog, uploadImage, generateImage,
     setError

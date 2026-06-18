@@ -26,7 +26,7 @@ export function exportHtml(blog, baseUrl = '') {
     <div class="page ${p.type}">
       <div class="page-num"><span>${i + 1}/${pages.length}</span><span class="page-type">${p.type === 'cover' ? '封面' : p.type === 'footer' ? '尾页' : '正文'}</span></div>
       ${imgSrc ? `<div class="page-img-wrap"><img src="${esc(imgSrc)}" alt=""/></div>` : '<div class="page-img-placeholder">🖼️</div>'}
-      <div class="page-content">${convertRich(p.content)}</div>
+      ${pages.length > 1 ? `<div class="carousel-nav">${pages.map((_, di) => `<span class="carousel-dot${di === i ? ' active' : ''}"></span>`).join('')}</div>` : ''}
     </div>`
   }).join('')
 
@@ -43,13 +43,15 @@ body{background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"PingFang S
 .title{font-size:20px;font-weight:700;text-align:center;padding:20px 16px 12px;border-bottom:1px solid #f0f0f0}
 .carousel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .carousel::-webkit-scrollbar{display:none}
-.page{min-width:100%;scroll-snap-align:start;padding:12px 20px 4px;display:flex;flex-direction:column;align-items:center;background:#fff;position:relative}
+.page{min-width:100%;scroll-snap-align:start;padding:12px 20px 0;display:flex;flex-direction:column;align-items:center;background:#fff;position:relative}
 .page-num{font-size:11px;color:#bbb;margin-bottom:4px;align-self:flex-start;display:flex;align-items:center;gap:6px}
 .page-type{font-size:10px;padding:1px 8px;border-radius:8px;background:#f0f0f0;color:#999}
-.page-img-wrap{width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:10px;margin-bottom:4px;flex-shrink:0}
+.page-img-wrap{width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:10px;flex-shrink:0}
 .page-img-wrap img{width:100%;height:100%;object-fit:cover}
-.page-img-placeholder{width:100%;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;background:#fafafa;border-radius:10px;margin-bottom:4px;font-size:48px;color:#ddd;flex-shrink:0}
-.page-content{font-size:15px;line-height:1.5;text-align:center;white-space:pre-line;word-break:break-word;width:100%}
+.page-img-placeholder{width:100%;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;background:#fafafa;border-radius:10px;font-size:48px;color:#ddd;flex-shrink:0}
+.carousel-nav{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 0 2px}
+.carousel-dot{width:6px;height:6px;border-radius:50%;background:#ddd}
+.carousel-dot.active{width:18px;border-radius:3px;background:#fe2c55}
 .body-section{padding:8px 20px 12px;font-size:14px;line-height:1.6;white-space:pre-line}
 .body-section strong{color:#e74c3c;font-weight:700}
 .tags{padding:12px 20px 16px;display:flex;flex-wrap:wrap;gap:6px}

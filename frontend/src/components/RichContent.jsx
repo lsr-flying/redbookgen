@@ -16,8 +16,13 @@ function splitText(text) {
   return result.length > 0 ? result : text
 }
 
-export default function RichContent({ text, small }) {
+export default function RichContent({ text, small, plain }) {
   if (!text) return null
+
+  if (plain) {
+    const clean = text.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/##([^#]+)##/g, '$1').replace(/>>([^>]+)<</g, '$1').replace(/={3,}/g, '')
+    return <span>{clean}</span>
+  }
 
   const parts = useMemo(() => text.split(/(\*\*[^*]+\*\*|##[^#]+##|>>[^>]+<<|={3,})/g), [text])
 

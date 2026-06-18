@@ -10,14 +10,6 @@ echo "============================================"
 lsof -ti tcp:3001 | xargs kill -9 2>/dev/null
 lsof -ti tcp:5173 -ti tcp:5174 | xargs kill -9 2>/dev/null
 
-# Check .env
-if ! grep -q "sk-" "$PROJECT_DIR/backend/.env" 2>/dev/null; then
-  echo ""
-  echo "⚠️  请先在 backend/.env 中配置 DEEPSEEK_API_KEY"
-  echo "   格式: DEEPSEEK_API_KEY=sk-你的key"
-  echo ""
-  read -p "按 Enter 继续..."
-fi
 
 # Start backend
 echo ""
