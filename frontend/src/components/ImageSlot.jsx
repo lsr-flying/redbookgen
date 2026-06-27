@@ -83,7 +83,7 @@ export default function ImageSlot({ page, onUpload, onUpdate, onGenerateImage })
         {showGenModal && (
           <ImageGenModal prompt={page.imagePrompt}
             onClose={() => setShowGenModal(false)}
-            onGenerate={async (p) => { return await onGenerateImage(page.id, p) }}
+            onGenerate={async (p, ref) => { return await onGenerateImage(page.id, p, ref) }}
             onSave={(url) => onUpdate(page.id, { imageUrl: url })} />
         )}
       </div>
@@ -113,7 +113,7 @@ export default function ImageSlot({ page, onUpload, onUpdate, onGenerateImage })
       {showGenModal && (
         <ImageGenModal prompt={page.imagePrompt}
           onClose={() => setShowGenModal(false)}
-          onGenerate={async (p) => { return await onGenerateImage(page.id, p) }}
+          onGenerate={async (p, ref) => { return await onGenerateImage(page.id, p, ref) }}
           onSave={(url) => onUpdate(page.id, { imageUrl: url })} />
       )}
     </div>

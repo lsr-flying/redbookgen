@@ -1,36 +1,36 @@
 import OpenAI from 'openai'
 import { loadSkillMd, getFormatMarkersRule, getOutputFormat } from './base.js'
-import { getStylePrompt } from './style.js'
-import { getTonePrompt } from './tone.js'
-import { getLayoutPrompt } from './layout.js'
-import { getImageRequirements, getImagePromptTemplate } from './image.js'
+import { getStylePrompt, getTonePrompt, getLayoutPrompt, getBasePrompt, getImageRequirements } from '../../prompts/index.js'
 import { DEFAULT_CONFIG } from './options.js'
 
 export async function buildSystemPrompt(config = {}) {
   const c = { ...DEFAULT_CONFIG, ...config }
   const skillMd = await loadSkillMd()
-
   const contentCount = Math.max(1, c.pagesCount - 2)
+  const formatMarkers = await getBasePrompt('format-markers')
+  const stylePrompt = await getStylePrompt(c.style)
+  const tonePrompt = await getTonePrompt(c.tone)
+  const layoutPrompt = await getLayoutPrompt(c.layout)
+  const imgReqs = await getImageRequirements()
+  const outputFormat = getOutputFormat(c.pagesCount)
 
   return `${skillMd}
 
 本次请严格按照以下要求生成：**${c.pagesCount}页**（封面1页 + 内容${contentCount}页 + 尾页1页）。
 
-${getFormatMarkersRule()}
+${formatMarkers}
 
-${getLayoutPrompt(c.layout)}
+${layoutPrompt}
 
-${getStylePrompt(c.style)}
+${stylePrompt}
 
-${getTonePrompt(c.tone)}
+${tonePrompt}
 
 ${bodyLengthRule(c.bodyLength)}
 
-${getImageRequirements(c.imageText)}
+${imgReqs}
 
-${getImagePromptTemplate()}
-
-${getOutputFormat(c.pagesCount)}`
+${outputFormat}`
 }
 
 function bodyLengthRule(id) {

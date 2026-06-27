@@ -218,14 +218,14 @@ router.post('/:id/image', upload.single('image'), async (req, res) => {
 })
 
 router.post('/:id/generate-image', async (req, res) => {
-  const { prompt, pageId } = req.body
+  const { prompt, pageId, refImageUrl } = req.body
   if (!prompt) return res.status(400).json({ error: '缺少 prompt' })
 
   try {
     const blog = await getBlog(req.params.id)
     if (!blog) return res.status(404).json({ error: '博客不存在' })
 
-    const imageUrl = await generateImage(prompt)
+    const imageUrl = await generateImage(prompt, refImageUrl)
 
     const imgRes = await fetch(imageUrl)
     const buffer = Buffer.from(await imgRes.arrayBuffer())

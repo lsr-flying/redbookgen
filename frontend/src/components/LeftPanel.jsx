@@ -13,6 +13,7 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
   const [skipConfig, setSkipConfig] = useState(false)
   const [showSuggestModal, setShowSuggestModal] = useState(false)
   const [showRecommendLoading, setShowRecommendLoading] = useState(false)
+  const regenBusy = useRef(false)
 
   const showHint = (msg) => {
     setHint(msg)
@@ -80,20 +81,34 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
 
   const handleRegenStart = async (config) => {
     const text = pendingText.current
-    if (!text) return
-    await blog.generate(text, blog.currentBlog.id, config)
-    addLog('续改: ' + text)
-    setInput('')
+    if (!text || regenBusy.current) return
+    regenBusy.current = true
+    try {
+      await blog.generate(text, blog.currentBlog.id, config)
+      addLog('续改: ' + text)
+      setInput('')
+    } finally {
+      regenBusy.current = false
+    }
   }
 
   const handleRegenerate = async () => {
     const text = input.trim()
-    if (!text || !blog.currentBlog) return
+    if (!text || !blog.currentBlog || regenBusy.current) return
     if (isDuplicate(text)) {
       showHint('⚠ 这句话已经在日志中，请换一个描述')
       return
     }
     pendingText.current = text
+    const blogConfig = {
+      pagesCount: blog.currentBlog.pages?.length || 7,
+      layout: 'dialogue',
+      style: 'cartoon',
+      tone: 'playful',
+      bodyLength: 'moderate',
+      imageText: 'separate'
+    }
+    setRecommended({ config: blogConfig, reason: '沿用当前博客配置' })
     setSkipConfig(true)
     setShowConfigModal(true)
   }

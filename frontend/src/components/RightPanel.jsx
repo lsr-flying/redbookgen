@@ -2,14 +2,18 @@ import React, { useState, useEffect, useRef } from 'react'
 import PreviewCard from './PreviewCard.jsx'
 import RichContent from './RichContent.jsx'
 import EditorToolbar from './EditorToolbar.jsx'
+import BatchImageGenModal from './BatchImageGenModal.jsx'
 
 export default function RightPanel({ blog }) {
   const [currentPage, setCurrentPage] = useState(0)
   const [bodyEditing, setBodyEditing] = useState(false)
   const [bodyCopied, setBodyCopied] = useState(false)
   const [previewHtml, setPreviewHtml] = useState(null)
+  const [showBatchImg, setShowBatchImg] = useState(false)
   const phoneRef = useRef(null)
   const bodyRef = useRef(null)
+  const blogRef = useRef(blog.currentBlog)
+  blogRef.current = blog.currentBlog
 
   useEffect(() => {
     if (phoneRef.current) phoneRef.current.scrollTop = 0
@@ -39,11 +43,12 @@ export default function RightPanel({ blog }) {
           <button className="btn btn-primary" onClick={() => blog.saveCurrentBlog()}>
             {blog.savedMessage || '💾 保存'}
           </button>
-          <button className="btn btn-outline" onClick={async () => {
-            const res = await fetch(`/api/blog/${blog.currentBlog.id}/export`)
-            setPreviewHtml(await res.text())
-          }}>👁 预览</button>
-          <button className="btn btn-outline" onClick={() => blog.deleteBlog(blog.currentBlog.id)}>🗑 删除</button>
+            <button className="btn btn-outline" onClick={async () => {
+              const res = await fetch(`/api/blog/${blog.currentBlog.id}/export`)
+              setPreviewHtml(await res.text())
+            }}>👁 预览</button>
+            <button className="btn btn-outline" onClick={() => setShowBatchImg(true)}>🖼️ 批量生成图片</button>
+            <button className="btn btn-outline" onClick={() => blog.deleteBlog(blog.currentBlog.id)}>🗑 删除</button>
         </div>
         )}
         <div className="rp-columns">
@@ -147,6 +152,28 @@ export default function RightPanel({ blog }) {
             </div>
           </div>
         </div>
+      )}
+
+      {showBatchImg && (
+        <BatchImageGenModal
+          pages={blog.currentBlog?.pages || []}
+          onClose={() => { setShowBatchImg(false); if (blog.currentBlog?.id) blog.fetchBlog(blog.currentBlog.id) }}
+          onGenerateOne={async (pageId, prompt, ref) => {
+            const url = await blog.generateImage(pageId, prompt, ref)
+            if (url && blogRef.current) {
+              const updatedPages = blogRef.current.pages.map(p =>
+                p.id === pageId ? { ...p, imageUrl: url } : p
+              )
+              blogRef.current = { ...blogRef.current, pages: updatedPages }
+              await fetch(`/api/blog/${blogRef.current.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pages: updatedPages })
+              })
+            }
+            return url
+          }}
+        />
       )}
     </div>
   )

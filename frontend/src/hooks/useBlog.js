@@ -214,12 +214,12 @@ export function useBlog() {
     }
   }, [currentBlog, updatePage])
 
-  const generateImage = useCallback(async (pageId, prompt) => {
+  const generateImage = useCallback(async (pageId, prompt, refImageUrl) => {
     if (!currentBlog) throw new Error('请先创建博客')
     const res = await fetch(`/api/blog/${currentBlog.id}/generate-image`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, pageId })
+      body: JSON.stringify({ prompt, pageId, refImageUrl })
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.error || '图片生成失败')

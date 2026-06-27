@@ -1,42 +1,43 @@
-export async function generateImage(prompt) {
-  if (process.env.DOUBAO_API_KEY) {
-    return await genDoubao(prompt)
+import fs from 'fs/promises'
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const REF_IMAGES = path.resolve(__dirname, '../reference-images')
+
+async function loadRefImage(refImage) {
+  if (refImage.startsWith('data:image/')) {
+    return refImage
   }
-  if (process.env.IMAGE_GEN_KEY) {
-    return await genOpenAI(prompt)
+  const filePath = path.resolve(REF_IMAGES, path.basename(refImage))
+  try {
+    const buffer = await fs.readFile(filePath)
+    const ext = path.extname(filePath).slice(1) || 'png'
+    return `data:image/${ext};base64,${buffer.toString('base64')}`
+  } catch (e) {
+    throw new Error(`参考图片读取失败: ${refImage} (文件不存在)`)
   }
-  return genPollinations(prompt)
 }
 
-async function genDoubao(prompt) {
+export async function generateImage(prompt, refImage) {
   const { default: OpenAI } = await import('openai')
   const client = new OpenAI({
     baseURL: process.env.DOUBAO_BASE_URL || 'https://ark.cn-beijing.volces.com/api/v3',
     apiKey: process.env.DOUBAO_API_KEY
   })
-  const resp = await client.images.generate({
+
+  const params = {
     model: process.env.DOUBAO_MODEL || 'doubao-seedream-4-5-251128',
     prompt,
     size: '2K',
     response_format: 'url',
     extra_body: { watermark: false }
-  })
-  return resp.data[0].url
-}
+  }
 
-async function genOpenAI(prompt) {
-  const { default: OpenAI } = await import('openai')
-  const client = new OpenAI({
-    baseURL: process.env.IMAGE_GEN_BASE_URL || 'https://api.openai.com/v1',
-    apiKey: process.env.IMAGE_GEN_KEY
-  })
-  const resp = await client.images.generate({
-    model: process.env.IMAGE_GEN_MODEL || 'dall-e-3',
-    prompt, n: 1, size: '1024x1792', quality: 'standard'
-  })
-  return resp.data[0].url
-}
+  if (refImage) {
+    params.image = await loadRefImage(refImage)
+  }
 
-function genPollinations(prompt) {
-  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=768&height=1344&nofeed=true`
+  const resp = await client.images.generate(params)
+  return resp.data[0].url
 }
