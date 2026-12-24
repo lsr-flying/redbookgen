@@ -67,7 +67,7 @@ export default function RightPanel({ blog, onPrepare, prepareButtonRef }) {
             {!canPrepare && (
               <span
                 id="rp-prepare-reason"
-                style={{ fontSize: 12, color: '#999', alignSelf: 'center', whiteSpace: 'normal' }}
+                style={{ fontSize: 13, color: '#666', alignSelf: 'center', whiteSpace: 'normal' }}
               >生成完成后可进入发布准备</span>
             )}
         </div>
