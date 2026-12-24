@@ -815,3 +815,605 @@ body {
   gap: 12px; margin-bottom: 20px;
 }
 .welcome-header h2 { margin-bottom: 0; text-align: left; }
+
+/* ============================================================
+   Mobile / tablet adaptation (Workstream A)
+   Appended after desktop rules so >=1024px desktop is unchanged.
+   - max-width:1023px: structural stacking, page scroll, dialogs
+   - max-width:767px: phone padding, 16px typography, 44px targets
+   - touch (hover:none / pointer:coarse): image actions without hover
+   ============================================================ */
+
+@media (max-width: 1023px) {
+  html { -webkit-text-size-adjust: 100%; }
+
+  /* Page becomes the primary scroll surface */
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  /* Left panel stacks above the right panel; no inner log scroll */
+  .left-panel {
+    width: 100%;
+    min-width: 0;
+    border-right: none;
+    border-bottom: 1px solid #eee;
+    overflow: visible;
+  }
+  .panel-header { flex-wrap: wrap; gap: 8px; }
+  .panel-header-actions { flex-wrap: wrap; gap: 8px; }
+  .input-section textarea { height: 110px; }
+  .input-actions { flex-wrap: wrap; }
+  .log-section { flex: none; overflow: visible; }
+  .progress-section { flex-shrink: 0; }
+
+  /* Right panel: single column, editor before preview via CSS order */
+  .right-panel {
+    display: block;
+    overflow: visible;
+    padding: 12px;
+  }
+  .rp-layout { width: 100%; }
+  .rp-top-actions { flex-wrap: wrap; }
+  .rp-columns {
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    flex: none;
+  }
+  .rp-edit-col {
+    order: 1;
+    flex: none;
+    min-height: 0;
+    padding: 14px;
+    border-radius: 14px;
+    min-width: 0;
+  }
+  .rp-phone-col { order: 2; align-items: center; }
+  .rp-title-area { min-width: 0; }
+  .rp-variant-tag {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rp-body-area { flex: none; min-height: 0; }
+  .rp-body-edit-wrap { flex: none; min-height: 0; }
+  .rp-body-preview {
+    flex: none;
+    overflow: visible;
+    min-height: 120px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .rp-body-textarea {
+    flex: none;
+    min-height: 240px;
+    resize: vertical;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rp-tags-area { min-width: 0; }
+  .phone-frame {
+    width: 100%;
+    max-width: 400px;
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+    margin: 0 auto;
+  }
+  .carousel-page { padding: 14px; }
+  .page-content { overflow-wrap: anywhere; }
+  .page-caption { overflow-wrap: anywhere; }
+  .image-slot .prompt-preview { overflow-wrap: anywhere; }
+  .log-entry,
+  .modal-gen-text,
+  .batch-complete-banner,
+  .error-bar span,
+  .logout-error,
+  .ref-image-hint,
+  .batch-tab-panel-desc { overflow-wrap: anywhere; }
+
+  /* Welcome overlay */
+  .welcome-overlay {
+    padding: 12px;
+    overflow-y: auto;
+    align-items: flex-start;
+    -webkit-overflow-scrolling: touch;
+  }
+  .welcome-modal {
+    width: 100%;
+    max-width: 480px;
+    padding: 20px;
+    max-height: none;
+    margin: auto;
+  }
+  .welcome-header { flex-wrap: wrap; gap: 8px; }
+  .welcome-title { overflow-wrap: anywhere; }
+  .welcome-meta { flex-wrap: wrap; }
+
+  /* Shared dialog shell: overlay scrolls, dialog fits viewport */
+  .modal-overlay {
+    padding: 12px;
+    overflow-y: auto;
+    align-items: flex-start;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-content,
+  .modal-content.wide,
+  .img-gen,
+  .genconfig-modal,
+  .tsp-modal,
+  .preview-modal,
+  .batch-img-modal {
+    width: 100%;
+    max-width: 100%;
+    margin: auto;
+  }
+  .modal-content,
+  .modal-content.wide,
+  .img-gen,
+  .genconfig-modal,
+  .tsp-modal,
+  .batch-img-modal {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+  .modal-close {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .modal-header,
+  .genconfig-header {
+    padding: 16px 16px 0;
+    gap: 8px;
+  }
+  .modal-header h3,
+  .genconfig-header h3 { overflow-wrap: anywhere; }
+  .modal-body { padding: 12px 16px; }
+  .modal-footer,
+  .genconfig-footer,
+  .tsp-footer,
+  .batch-img-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .genconfig-body { padding: 12px 16px; }
+  .tsp-body { padding: 0 16px; }
+
+  /* Image generation dialog */
+  .img-gen-body {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .img-gen-preview {
+    width: 100%;
+    max-width: 180px;
+    margin: 0 auto;
+    flex-shrink: 0;
+  }
+  .img-gen-editor { width: 100%; min-width: 0; }
+  .img-gen-textarea { min-height: 140px; flex: none; }
+  .igp-actions { flex-wrap: wrap; }
+  .igp-sat-buttons { flex-wrap: wrap; }
+  .modal-gen-status { padding: 32px 16px; }
+  .modal-gen-sub { overflow-wrap: anywhere; }
+  .modal-gen-text { overflow-wrap: anywhere; text-align: center; }
+
+  /* Generation config dialog */
+  .genconfig-progress {
+    padding: 28px 16px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .genconfig-phase-text { overflow-wrap: anywhere; text-align: center; }
+  .genconfig-phases { min-width: 0; width: 100%; max-width: 280px; }
+  .genconfig-option-row { gap: 6px; }
+  .genconfig-topic-text,
+  .genconfig-reason { overflow-wrap: anywhere; }
+  .genconfig-page-row { flex-wrap: wrap; }
+
+  /* Topic suggestion dialog */
+  .tsp-item { padding: 12px; }
+  .tsp-item > div:not(.tsp-num) { min-width: 0; flex: 1; }
+  .tsp-title,
+  .tsp-desc { overflow-wrap: anywhere; }
+
+  /* Preview dialog */
+  .preview-modal { max-width: 390px; }
+  .preview-modal-header {
+    padding: 10px 14px;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .preview-modal-header h3 { overflow-wrap: anywhere; }
+  .preview-header-actions { flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .preview-phone-frame {
+    flex: 1 1 auto;
+    min-height: 0;
+    aspect-ratio: auto;
+    height: min(70vh, 640px);
+    height: min(70dvh, 640px);
+  }
+  .preview-iframe { min-height: 0; height: 100%; }
+
+  /* Batch image generation dialog */
+  .batch-img-body { padding: 8px 12px; overflow-y: auto; }
+  .batch-tab-bar { flex-wrap: wrap; gap: 6px; }
+  .batch-tab-img-wrap {
+    max-width: 180px;
+    max-height: none;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .batch-tab-panel { min-width: 0; }
+  .batch-tab-panel-top { flex-wrap: wrap; }
+  .batch-tab-panel-desc { overflow-wrap: anywhere; }
+  .batch-tab-prompt { overflow-wrap: anywhere; }
+  .batch-complete-banner { overflow-wrap: anywhere; }
+
+  /* Reference image viewer */
+  .ref-image-viewer { padding: 12px; }
+  .ref-image-viewer img {
+    max-width: 94vw;
+    max-height: 80vh;
+    max-height: 80dvh;
+  }
+  .ref-image-viewer-close {
+    top: 12px;
+    right: 12px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .login-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Phone padding */
+  .panel-header,
+  .blog-selector,
+  .input-section,
+  .progress-section,
+  .log-section { padding: 12px 14px; }
+  .right-panel { padding: 12px; }
+  .rp-edit-col { padding: 14px; }
+  .carousel-page { padding: 12px; }
+  .welcome-modal { padding: 16px; }
+
+  /* Login */
+  .login-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 16px;
+    align-items: flex-start;
+  }
+  .login-card {
+    padding: 24px 20px;
+    border-radius: 16px;
+    margin: auto;
+  }
+  .login-brand { margin-bottom: 20px; }
+  .login-brand h1 { font-size: 22px; overflow-wrap: anywhere; }
+  .login-subtitle { font-size: 13px; }
+  .login-field span { font-size: 13px; }
+  .login-field input {
+    font-size: 16px;
+    padding: 12px;
+    min-height: 44px;
+  }
+  .login-submit { min-height: 44px; }
+  .login-error,
+  .login-notice { font-size: 14px; }
+
+  /* 16px inputs and body text */
+  .blog-selector select,
+  .input-section textarea,
+  .rp-body-textarea,
+  .rp-tag-input,
+  .modal-textarea,
+  .batch-tab-prompt,
+  .gen-prompt-input { font-size: 16px; }
+  .blog-selector select { min-height: 44px; }
+  .rp-body-preview,
+  .page-content,
+  .page-caption { font-size: 16px; }
+  .rp-body-preview,
+  .page-content { line-height: 1.7; }
+  .page-caption { line-height: 1.6; }
+  .rich-quote { font-size: 15px; }
+  .genconfig-topic-text { font-size: 16px; }
+  .log-entry { font-size: 14px; overflow-wrap: anywhere; }
+  .welcome-title { font-size: 16px; }
+  .tsp-title { font-size: 15px; }
+  .tsp-desc { font-size: 14px; }
+  .rp-title-input { font-size: 20px; min-height: 44px; min-width: 0; }
+
+  /* Long text wrapping */
+  .welcome-title,
+  .tsp-title,
+  .tsp-desc,
+  .genconfig-topic-text,
+  .genconfig-reason,
+  .modal-gen-text,
+  .batch-complete-banner,
+  .login-brand h1,
+  .error-bar span,
+  .logout-error,
+  .ref-image-hint { overflow-wrap: anywhere; }
+
+  /* Touch targets >= 44x44 */
+  .btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px 18px;
+  }
+  .btn-sm {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+  .rp-tag-input {
+    min-height: 44px;
+    padding: 8px;
+    min-width: 120px;
+    flex: 1 1 120px;
+  }
+  .rp-tags-list { gap: 6px; }
+  .rp-section-label { min-height: 44px; }
+  .rp-section-actions { gap: 2px; }
+  .rp-section-action,
+  .rp-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .rp-variant-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .tag {
+    max-width: 100%;
+    min-height: 44px;
+    padding: 6px 4px 6px 12px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+    font-size: 13px;
+  }
+  .tag .tag-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -10px -4px -10px 0;
+    flex-shrink: 0;
+  }
+  .editor-toolbar { gap: 4px; padding: 6px; }
+  .editor-tb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .error-bar { gap: 8px; }
+  .error-bar button {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .logout-control { max-width: 100%; }
+  .logout-error { white-space: normal; text-align: right; }
+
+  /* Carousel controls */
+  .carousel-nav {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0 4px;
+  }
+  .carousel-nav button {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .carousel-dots {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0;
+  }
+  .carousel-dot {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: none;
+  }
+  .carousel-dot::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ddd;
+    transition: all .2s;
+  }
+  .carousel-dot.active {
+    width: 44px;
+    border-radius: 0;
+    background: transparent;
+  }
+  .carousel-dot.active::after {
+    width: 20px;
+    border-radius: 10px;
+    background: #fe2c55;
+  }
+
+  /* Dialog controls */
+  .genconfig-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 13px;
+    white-space: normal;
+    text-align: center;
+  }
+  .batch-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+  .tsp-item { min-height: 44px; }
+  .welcome-item { min-height: 44px; }
+  .ref-image-thumb {
+    width: 56px;
+    min-height: 56px;
+  }
+  .ref-image-thumb.upload { min-height: 56px; }
+  .ref-image-thumb img {
+    width: 56px;
+    height: 56px;
+  }
+  .ref-image-name { font-size: 11px; max-width: 56px; }
+  .rp-body-preview { min-height: 240px; }
+  .rp-body-textarea { min-height: 240px; }
+}
+
+/* Touch / phone: populated image actions are always visible below the
+   artwork, never hidden behind hover. Desktop pointer >=1024px is unchanged. */
+@media (max-width: 767px), (hover: none), (pointer: coarse) {
+  .image-slot.has-image {
+    aspect-ratio: auto;
+    overflow: visible;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    cursor: default;
+  }
+  .image-slot.has-image:hover { border-color: transparent; }
+  .image-slot.has-image img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    border-radius: 10px;
+    border: 1px solid #eee;
+    display: block;
+  }
+  .image-slot.has-image .image-overlay {
+    position: static;
+    opacity: 1;
+    background: #fafafa;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    margin-top: 8px;
+    padding: 6px;
+    gap: 4px;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    transition: none;
+  }
+  .image-slot.has-image .image-overlay .overlay-btn {
+    color: #555;
+    background: #fff;
+    border: 1px solid #eee;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: 10px;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+  }
+  .image-slot.has-image .image-overlay .overlay-btn:hover {
+    background: #f0f0f0;
+  }
+  .image-slot.has-image .image-overlay .overlay-btn.gen {
+    background: #eef1ff;
+    border-color: #d7ddff;
+    color: #4a5cc7;
+  }
+  .image-slot.has-image .image-overlay .overlay-btn.gen:hover {
+    background: #e0e5ff;
+  }
+  .image-slot.has-image .image-overlay .overlay-btn.remove {
+    color: #c62828;
+    border-color: #ffd6de;
+    background: #fff5f7;
+  }
+  .image-slot.has-image .image-overlay .overlay-btn.remove:hover {
+    background: #ffe0e6;
+  }
+  .image-slot .placeholder .prompt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+  }
+  .image-slot .placeholder .prompt-actions .prompt-preview {
+    flex: 0 0 100%;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  .image-slot .copy-btn,
+  .image-slot .gen-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin: 6px 0 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+}
