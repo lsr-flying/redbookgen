@@ -1,7 +1,13 @@
 import OpenAI from 'openai'
+import https from 'node:https'
 import { loadSkillMd, getFormatMarkersRule, getOutputFormat } from './base.js'
 import { getStylePrompt, getTonePrompt, getLayoutPrompt, getBasePrompt, getImageRequirements } from '../../prompts/index.js'
 import { DEFAULT_CONFIG } from './options.js'
+
+// openai@4 uses node-fetch@2 + agentkeepalive; on Debian 13 / Node 20,
+// keep-alive connections to api.deepseek.com (CloudFront) fail with
+// ERR_STREAM_PREMATURE_CLOSE, so disable keep-alive for the SDK's HTTP agent.
+const httpAgent = new https.Agent({ keepAlive: false })
 
 export async function buildSystemPrompt(config = {}) {
   const c = { ...DEFAULT_CONFIG, ...config }
@@ -45,7 +51,8 @@ function bodyLengthRule(id) {
 export async function recommendConfig(userInput) {
   const client = new OpenAI({
     baseURL: 'https://api.deepseek.com',
-    apiKey: process.env.DEEPSEEK_API_KEY
+    apiKey: process.env.DEEPSEEK_API_KEY,
+    httpAgent
   })
 
   const resp = await client.chat.completions.create({
@@ -88,7 +95,8 @@ export async function generateBlog({ userInput, pagesCount = 7, history = [], on
 
   const client = new OpenAI({
     baseURL: 'https://api.deepseek.com',
-    apiKey: process.env.DEEPSEEK_API_KEY
+    apiKey: process.env.DEEPSEEK_API_KEY,
+    httpAgent
   })
 
   const messages = [
@@ -150,7 +158,8 @@ export async function generateBlog({ userInput, pagesCount = 7, history = [], on
 export async function suggestTopics() {
   const client = new OpenAI({
     baseURL: 'https://api.deepseek.com',
-    apiKey: process.env.DEEPSEEK_API_KEY
+    apiKey: process.env.DEEPSEEK_API_KEY,
+    httpAgent
   })
 
   const resp = await client.chat.completions.create({
