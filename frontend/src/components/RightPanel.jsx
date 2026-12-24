@@ -5,7 +5,7 @@ import EditorToolbar from './EditorToolbar.jsx'
 import BatchImageGenModal from './BatchImageGenModal.jsx'
 import { apiFetch } from '../lib/api.js'
 
-export default function RightPanel({ blog }) {
+export default function RightPanel({ blog, onPrepare, prepareButtonRef }) {
   const [currentPage, setCurrentPage] = useState(0)
   const [bodyEditing, setBodyEditing] = useState(false)
   const [bodyCopied, setBodyCopied] = useState(false)
@@ -35,6 +35,12 @@ export default function RightPanel({ blog }) {
 
   const { pages = [], tags = [] } = blog.currentBlog || { pages: [], tags: [] }
   const totalPages = pages.length
+  const canPrepare = !!(blog.currentBlog && blog.currentBlog.status === 'completed' && !blog.isGenerating)
+
+  const handlePrepare = () => {
+    if (!blog.currentBlog || blog.currentBlog.status !== 'completed' || blog.isGenerating) return
+    if (onPrepare) onPrepare()
+  }
 
   return (
     <div className="right-panel">
@@ -50,6 +56,20 @@ export default function RightPanel({ blog }) {
             }}>👁 预览</button>
             <button className="btn btn-outline" onClick={() => setShowBatchImg(true)}>🖼️ 批量生成图片</button>
             <button className="btn btn-outline" onClick={() => blog.deleteBlog(blog.currentBlog.id)}>🗑 删除</button>
+            <button
+              ref={prepareButtonRef}
+              type="button"
+              className="btn btn-outline"
+              disabled={!canPrepare}
+              aria-describedby={!canPrepare ? 'rp-prepare-reason' : undefined}
+              onClick={handlePrepare}
+            >发布准备</button>
+            {!canPrepare && (
+              <span
+                id="rp-prepare-reason"
+                style={{ fontSize: 13, color: '#666', alignSelf: 'center', whiteSpace: 'normal' }}
+              >生成完成后可进入发布准备</span>
+            )}
         </div>
         )}
         <div className="rp-columns">

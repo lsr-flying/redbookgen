@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useBlog } from './hooks/useBlog.js'
 import { useAuth } from './hooks/useAuth.js'
 import LeftPanel from './components/LeftPanel.jsx'
 import RightPanel from './components/RightPanel.jsx'
+import PublishPreparation, { buildSourceToken } from './components/PublishPreparation.jsx'
 import LoginPage from './components/LoginPage.jsx'
 import LogoutButton from './components/LogoutButton.jsx'
 
@@ -44,6 +45,18 @@ export default function App() {
 function AuthenticatedApp({ onLogout }) {
   const blog = useBlog()
   const [showWelcome, setShowWelcome] = useState(null)
+  const [prepOpen, setPrepOpen] = useState(false)
+  const appRef = useRef(null)
+  const prepareButtonRef = useRef(null)
+  const restoreFocusRef = useRef(false)
+  const prepWasOpenRef = useRef(false)
+  const currentBlogId = blog.currentBlog?.id ?? null
+  const previousBlogIdRef = useRef(currentBlogId)
+  const canPrepare = !!(
+    blog.currentBlog &&
+    blog.currentBlog.status === 'completed' &&
+    !blog.isGenerating
+  )
 
   const handleLogout = async () => {
     await onLogout()
@@ -56,12 +69,60 @@ function AuthenticatedApp({ onLogout }) {
     else setShowWelcome(false)
   }, [blog.blogList, showWelcome])
 
+  useEffect(() => {
+    if (previousBlogIdRef.current === currentBlogId) return
+    previousBlogIdRef.current = currentBlogId
+    restoreFocusRef.current = false
+    setPrepOpen(false)
+  }, [currentBlogId])
+
+  useEffect(() => {
+    if (prepOpen && (showWelcome || !canPrepare)) {
+      restoreFocusRef.current = false
+      setPrepOpen(false)
+    }
+  }, [prepOpen, showWelcome, canPrepare])
+
+  useEffect(() => {
+    const appEl = appRef.current
+    if (appEl) {
+      if (prepOpen) {
+        appEl.setAttribute('inert', '')
+        appEl.setAttribute('aria-hidden', 'true')
+      } else {
+        appEl.removeAttribute('inert')
+        appEl.removeAttribute('aria-hidden')
+      }
+    }
+    if (prepWasOpenRef.current && !prepOpen) {
+      if (restoreFocusRef.current && prepareButtonRef.current && !prepareButtonRef.current.disabled) {
+        prepareButtonRef.current.focus()
+      }
+      restoreFocusRef.current = false
+    }
+    prepWasOpenRef.current = prepOpen
+  }, [prepOpen])
+
+  const handleOpenPrepare = () => {
+    if (!blog.currentBlog || blog.currentBlog.status !== 'completed' || blog.isGenerating) return
+    setPrepOpen(true)
+  }
+
+  const handleClosePrepare = () => {
+    restoreFocusRef.current = true
+    setPrepOpen(false)
+  }
+
   const handleSelectBlog = async (id) => {
+    restoreFocusRef.current = false
+    setPrepOpen(false)
     await blog.fetchBlog(id)
     setShowWelcome(false)
   }
 
   const handleNewBlog = () => {
+    restoreFocusRef.current = false
+    setPrepOpen(false)
     blog.setCurrentBlog(null)
     setShowWelcome(false)
   }
@@ -94,14 +155,32 @@ function AuthenticatedApp({ onLogout }) {
   }
 
   return (
-    <div className="app">
-      <LeftPanel
-        blog={blog}
-        onSelectBlog={handleSelectBlog}
-        onNewBlog={handleNewBlog}
-        onLogout={handleLogout}
-      />
-      <RightPanel blog={blog} />
-    </div>
+    <>
+      <div
+        className="app"
+        ref={appRef}
+        inert={prepOpen ? '' : undefined}
+        aria-hidden={prepOpen ? 'true' : undefined}
+      >
+        <LeftPanel
+          blog={blog}
+          onSelectBlog={handleSelectBlog}
+          onNewBlog={handleNewBlog}
+          onLogout={handleLogout}
+        />
+        <RightPanel
+          blog={blog}
+          onPrepare={handleOpenPrepare}
+          prepareButtonRef={prepareButtonRef}
+        />
+      </div>
+      {prepOpen && canPrepare && blog.currentBlog && (
+        <PublishPreparation
+          key={buildSourceToken(blog.currentBlog)}
+          note={blog.currentBlog}
+          onClose={handleClosePrepare}
+        />
+      )}
+    </>
   )
 }
