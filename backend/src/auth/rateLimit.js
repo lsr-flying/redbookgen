@@ -1,9 +1,11 @@
 const WINDOW_MS = 15 * 60 * 1000
 const MAX_FAILURES = 5
 const PRUNE_INTERVAL_MS = 5 * 60 * 1000
+const MAX_KEYS = 5000
 
 // In-memory failed-login limiter keyed by client IP.
 // Sliding 15-minute window; successful login clears the IP's entry.
+// The map is capped to bound memory under many distinct client IPs.
 const failuresByIp = new Map()
 
 function pruneList(list, now) {
@@ -37,6 +39,13 @@ export function recordLoginFailure(ip) {
   const now = Date.now()
   let list = failuresByIp.get(key)
   if (!list) {
+    if (failuresByIp.size >= MAX_KEYS) {
+      pruneAll(now)
+      if (failuresByIp.size >= MAX_KEYS) {
+        const oldestKey = failuresByIp.keys().next().value
+        if (oldestKey !== undefined) failuresByIp.delete(oldestKey)
+      }
+    }
     list = []
     failuresByIp.set(key, list)
   }
@@ -49,8 +58,7 @@ export function resetLoginFailures(ip) {
   failuresByIp.delete(key)
 }
 
-function pruneAll() {
-  const now = Date.now()
+function pruneAll(now = Date.now()) {
   for (const [key, list] of failuresByIp) {
     pruneList(list, now)
     if (list.length === 0) failuresByIp.delete(key)

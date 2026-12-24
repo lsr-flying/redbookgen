@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import express, { Router } from 'express'
 import { getAuthConfig } from '../auth/config.js'
 import { verifyDummyPassword, verifyPassword } from '../auth/password.js'
 import {
@@ -16,13 +16,17 @@ import {
 
 const router = Router()
 
+// JSON body parsing is attached only to the public login handler so unmatched
+// /api/auth/* paths fall through to requireAuth (401) before any body parsing.
+const loginJson = express.json({ limit: '64kb' })
+
 // No auth response may be cached.
 router.use((req, res, next) => {
   res.set('Cache-Control', 'no-store')
   next()
 })
 
-router.post('/login', (req, res) => {
+router.post('/login', loginJson, (req, res) => {
   const config = getAuthConfig()
   if (!config.configured) {
     return res.status(503).json({ error: '登录服务未配置' })
@@ -64,6 +68,7 @@ router.post('/login', (req, res) => {
 })
 
 // Idempotent: revoke the current session if present, always clear the cookie.
+// No JSON body parsing here, so logout always succeeds and clears the cookie.
 router.post('/logout', (req, res) => {
   const config = getAuthConfig()
   revokeSessionFromRequest(req, config)

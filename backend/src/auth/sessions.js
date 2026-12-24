@@ -2,9 +2,12 @@ import crypto from 'node:crypto'
 
 const COOKIE_NAME = 'rg_session'
 const PRUNE_INTERVAL_MS = 10 * 60 * 1000
+const MAX_SESSIONS = 1000
+const COOKIE_VALUE_RE = /^[A-Za-z0-9_.-]+$/
 
 // In-memory session store: sid -> { username, createdAt, expiresAt }.
 // Backend restart clears all sessions (accepted v1 tradeoff).
+// The map is capped (see createSession) to bound memory on long-running servers.
 const sessions = new Map()
 
 function sign(sid, secret) {
@@ -30,7 +33,7 @@ export function parseSessionCookie(cookieHeader) {
     if (name !== COOKIE_NAME) continue
     if (value !== null) return null // multiple rg_session cookies -> reject
     const raw = part.slice(eq + 1).trim()
-    if (!raw || /[\s;]/.test(raw)) return null
+    if (!raw || !COOKIE_VALUE_RE.test(raw)) return null
     value = raw
   }
   return value
@@ -59,6 +62,12 @@ export function createSession(username, config) {
   const sig = sign(sid, config.sessionSecret)
   const now = Date.now()
   const expiresAt = now + config.ttlMs
+  pruneExpired(now)
+  if (sessions.size >= MAX_SESSIONS) {
+    // Evict the oldest session to keep memory bounded.
+    const oldestSid = sessions.keys().next().value
+    if (oldestSid !== undefined) sessions.delete(oldestSid)
+  }
   sessions.set(sid, { username, createdAt: now, expiresAt })
   return { sid, token: `${sid}.${sig}`, expiresAt }
 }

@@ -4,9 +4,7 @@
 // The password is read from stdin without echo (TTY) or piped stdin, and is
 // never stored or printed.
 import crypto from 'node:crypto'
-
-const SCRYPT_OPTIONS = { N: 16384, r: 8, p: 1 }
-const USERNAME_RE = /^[A-Za-z0-9_.-]{1,64}$/
+import { KEY_BYTES, SALT_BYTES, SCRYPT_OPTIONS, USERNAME_RE } from '../src/auth/password.js'
 
 function fail(message) {
   process.stderr.write(`${message}\n`)
@@ -87,8 +85,8 @@ async function main() {
   if (!password) fail('密码不能为空')
   if (password.length > 256) fail('密码长度不能超过 256 个字符')
 
-  const salt = crypto.randomBytes(16)
-  const hash = crypto.scryptSync(password, salt, 64, SCRYPT_OPTIONS)
+  const salt = crypto.randomBytes(SALT_BYTES)
+  const hash = crypto.scryptSync(password, salt, KEY_BYTES, SCRYPT_OPTIONS)
   process.stdout.write(`${username}:scrypt:${salt.toString('hex')}:${hash.toString('hex')}\n`)
 }
 
