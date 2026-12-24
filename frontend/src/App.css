@@ -1089,21 +1089,18 @@ body {
 }
 
 @media (max-width: 767px) {
-  /* Phone padding */
+  /* Phone padding and layout only; shared typography/targets below also
+     apply to touch devices up to 1023px. */
   .panel-header,
   .blog-selector,
   .input-section,
   .progress-section,
   .log-section { padding: 12px 14px; }
   .right-panel { padding: 12px; }
-  .rp-edit-col { padding: 14px; }
   .carousel-page { padding: 12px; }
   .welcome-modal { padding: 16px; }
 
-  /* Login */
   .login-page {
-    min-height: 100vh;
-    min-height: 100dvh;
     padding: 16px;
     align-items: flex-start;
   }
@@ -1113,6 +1110,13 @@ body {
     margin: auto;
   }
   .login-brand { margin-bottom: 20px; }
+  .rp-body-preview { min-height: 240px; }
+}
+
+/* Shared touch sizing: phones (any pointer) plus touch devices up to
+   1023px (landscape phones, tablets). Desktop hover >=1024px is unchanged. */
+@media (max-width: 767px), (max-width: 1023px) and (hover: none), (max-width: 1023px) and (pointer: coarse) {
+  /* Login typography and controls */
   .login-brand h1 { font-size: 22px; overflow-wrap: anywhere; }
   .login-subtitle { font-size: 13px; }
   .login-field span { font-size: 13px; }
@@ -1321,8 +1325,6 @@ body {
     height: 56px;
   }
   .ref-image-name { font-size: 11px; max-width: 56px; }
-  .rp-body-preview { min-height: 240px; }
-  .rp-body-textarea { min-height: 240px; }
 }
 
 /* Touch / phone: populated image actions are always visible below the
