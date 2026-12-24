@@ -1,0 +1,11 @@
+[Unit]
+Description=Poll RedBookGen origin/main every minute and deploy changes
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=10s
+Unit=redbookgen-autodeploy.service
+Persistent=false
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,25 @@
+[Unit]
+Description=RedBookGen backend API (Express)
+After=network.target
+
+[Service]
+Type=simple
+User=redbook
+Group=redbook
+WorkingDirectory=/opt/redbookgen/backend
+# The backend also loads backend/.env via dotenv/config. The leading "-" lets
+# systemd start even if the file is missing (AI endpoints return 503 until set).
+EnvironmentFile=-/opt/redbookgen/backend/.env
+# Listen on loopback only; nginx proxies /api/, /data/images/ and /reference-images/.
+Environment=HOST=127.0.0.1
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -97,8 +97,9 @@ redbookgen/
 │   │       ├── RichContent.jsx    # 富文本渲染
 │   │       └── TitleEditor.jsx    # 标题编辑器
 │   └── index.html
-├── skill.md → ../skill.md   # AI 工作流 prompt
+├── skill.md                  # AI 工作流 prompt
 ├── start.sh                  # 一键启动脚本
+├── deploy/                   # 服务端部署脚本 / systemd / nginx 配置
 └── README.md
 ```
 
@@ -126,6 +127,11 @@ redbookgen/
 | `>>引用<<` | 引用块样式 |
 | `===` | 分隔线 |
 | `💰📈🎯` | emoji 自动放大 |
+
+## 生产部署
+
+Debian 13 + nginx + systemd 的服务端部署（含 GitHub main 自动部署）见 [deploy/README.md](deploy/README.md)。
+配置模板见 [`backend/.env.example`](backend/.env.example)；真实密钥只放在服务器上的 `backend/.env`，不要提交到仓库。
 
 ## 许可证
 

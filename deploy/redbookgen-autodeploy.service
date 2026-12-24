@@ -1,0 +1,10 @@
+[Unit]
+Description=RedBookGen auto-deploy from origin/main
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/opt/redbookgen/deploy/autodeploy.sh
+TimeoutStartSec=900

@@ -8,6 +8,20 @@ import { generateImage } from '../services/imageGen.js'
 const router = Router()
 const upload = multer({ storage: multer.memoryStorage() })
 
+// Keep the server running without API keys; only AI endpoints that need a key
+// return a clear 503 JSON error.
+const requireEnv = (name, label) => (req, res, next) => {
+  if (!process.env[name] || !process.env[name].trim()) {
+    return res.status(503).json({
+      error: `服务端未配置 ${name}（${label}）：请在 backend/.env 中设置后重启后端服务`
+    })
+  }
+  next()
+}
+
+const requireDeepseekKey = requireEnv('DEEPSEEK_API_KEY', 'AI 文本生成')
+const requireDoubaoKey = requireEnv('DOUBAO_API_KEY', 'AI 图片生成')
+
 router.get('/', async (req, res) => {
   try {
     const blogs = await listBlogs()
@@ -48,7 +62,7 @@ router.delete('/:id', async (req, res) => {
   }
 })
 
-router.post('/recommend', async (req, res) => {
+router.post('/recommend', requireDeepseekKey, async (req, res) => {
   const { prompt } = req.body
   if (!prompt) return res.status(400).json({ error: '缺少 prompt' })
   try {
@@ -59,7 +73,7 @@ router.post('/recommend', async (req, res) => {
   }
 })
 
-router.post('/suggest-topics', async (req, res) => {
+router.post('/suggest-topics', requireDeepseekKey, async (req, res) => {
   try {
     const topics = await suggestTopics()
     res.json({ topics })
@@ -68,7 +82,7 @@ router.post('/suggest-topics', async (req, res) => {
   }
 })
 
-router.post('/generate', async (req, res) => {
+router.post('/generate', requireDeepseekKey, async (req, res) => {
   const { prompt, history, pagesCount, config } = req.body
   if (!prompt) return res.status(400).json({ error: "缺少 prompt" })
 
@@ -138,7 +152,7 @@ router.post('/generate', async (req, res) => {
   }
 })
 
-router.post('/:id/regenerate', async (req, res) => {
+router.post('/:id/regenerate', requireDeepseekKey, async (req, res) => {
   const { prompt, pagesCount, config } = req.body
   if (!prompt) return res.status(400).json({ error: "缺少 prompt" })
 
@@ -217,7 +231,7 @@ router.post('/:id/image', upload.single('image'), async (req, res) => {
   }
 })
 
-router.post('/:id/generate-image', async (req, res) => {
+router.post('/:id/generate-image', requireDoubaoKey, async (req, res) => {
   const { prompt, pageId, refImageUrl } = req.body
   if (!prompt) return res.status(400).json({ error: '缺少 prompt' })
 
