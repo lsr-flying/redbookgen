@@ -53,25 +53,40 @@ systemd:
 
 > 注意：`skill.md` 已改为仓库内普通文件（以前是指向本机绝对路径的软链接，在新克隆的服务器上会失效）。后端 `loadSkillMd()` 从仓库根目录读取它。
 
-## 环境要求
+## 环境要求与已实测环境
+
+当前生产实例（由 coordinator 配置，已验证可用）的实际环境：
+
+- Debian 13 trixie x86_64，systemd，nginx 1.26.3，git 2.47.3。
+- Node.js **v20.19.2 + npm 9.2.0**，来自 Debian 13 apt 官方包 `nodejs` / `npm`（**不是** NodeSource）。
+- 1 GB 内存 + 约 2.3 GB swap；`ufw` 已启用，仅放行 22/80/443（后端 3001 只监听 `127.0.0.1`）。
+- 应用位于 `/opt/redbookgen`（属主 `redbook:redbook`）；`backend/.env` 由 `backend/.env.example` 创建（属主 `redbook`、权限 600；密钥为空时 AI 接口返回 503）。
+- 初始部署已构建 `/opt/redbookgen/frontend/dist` 并通过 `/api/health` 检查；当前站点：http://149.28.189.138。
+
+部署要求：
 
 - Debian 13 x86_64，systemd，nginx。
-- Node.js 20.x（Debian 官方包）或 Node.js 22.x。仓库未声明 `engines`；Vite 5 要求 Node `^18 || >=20`，后端使用全局 `fetch`（Node >=18），建议使用 Node 20 LTS 或 22。用 `node -v` 确认 `v20+`。
-  - 如果 Debian 13 源里的 `nodejs` 低于 20，可用 NodeSource 安装 22：
-    ```bash
-    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-    sudo apt-get install -y nodejs
-    ```
+- Node.js 20.x（Debian apt 官方包，已实测 v20.19.2）或 Node.js 22.x。仓库未声明 `engines`；Vite 5 要求 Node `^18 || >=20`，后端使用全局 `fetch`（Node >=18）。**直接使用 Debian apt 的 `nodejs` + `npm` 即可，无需 NodeSource**；仅当需要更新版本（如 Node 22）时才考虑下面的可选备选方案：
+  ```bash
+  # 可选备选方案（当前服务器未使用）：NodeSource Node 22
+  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+  sudo apt-get install -y nodejs
+  ```
 - 其他工具：`git`、`npm`、`curl`、`util-linux`（`runuser` / `flock`，Debian 自带）。
-- 构建不需要 C 编译器/Python 工具链：`npm ci` 会从 lockfile 安装预编译的 `@esbuild/linux-x64` 与 `@rollup/rollup-linux-x64-gnu`（不要给前端加 `--omit=optional`）。1 GB 内存足够；`deploy.sh` 为 Node 设置了 `NODE_OPTIONS=--max-old-space-size=512`。
+- 防火墙：`ufw` 放行 22/80/443 即可（当前服务器已配置，`sudo ufw status` 可见 22/tcp、80/tcp、443/tcp ALLOW）；后端 3001 只监听 `127.0.0.1`，无需对公网开放。
+- 内存/swap：1 GB 内存 + swap（当前服务器约 2.3 GB swap）足够构建；`deploy.sh` 为 Node 设置了 `NODE_OPTIONS=--max-old-space-size=512`。
+- 构建不需要 C 编译器/Python 工具链：`npm ci` 会从 lockfile 安装预编译的 `@esbuild/linux-x64` 与 `@rollup/rollup-linux-x64-gnu`（不要给前端加 `--omit=optional`）。
 
 ## 首次安装（root 执行）
 
 ```bash
-# 1. 安装系统软件
+# 1. 安装系统软件（Debian 13 apt 实测：nodejs v20.19.2、npm 9.2.0、nginx 1.26.3、git 2.47.3）
 sudo apt-get update
 sudo apt-get install -y nginx git curl ca-certificates nodejs npm
-node -v   # 需要 v20 或 v22；否则见上面的 NodeSource 命令
+node -v   # 实测 v20.19.2；若低于 v20 再考虑上面的 NodeSource 22 备选方案
+npm -v    # 实测 9.2.0
+# 若启用了 ufw，确认已放行 22/80/443（当前服务器已配置）：
+# sudo ufw allow 22/tcp && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp
 
 # 2. 创建专用用户与代码目录（若 coordinator 已创建 redbook 用户，可跳过 useradd）
 sudo useradd --system --create-home --home-dir /home/redbook --shell /usr/sbin/nologin redbook
@@ -130,6 +145,10 @@ curl -s http://127.0.0.1/api/health
 
 # 首页应返回前端 index.html
 curl -I http://127.0.0.1/
+
+# 从公网验证（当前实例）
+curl -s http://149.28.189.138/api/health
+curl -I http://149.28.189.138/
 
 # 未配置 DEEPSEEK_API_KEY 时，AI 接口返回 503 JSON 错误（不会崩溃）
 curl -i -X POST http://127.0.0.1:3001/api/blog/recommend \
@@ -209,6 +228,6 @@ tail -f /var/log/nginx/redbookgen.access.log /var/log/nginx/redbookgen.error.log
    sudo certbot renew --dry-run
    ```
 
-5. 防火墙/云安全组只需放行 22、80、443；后端 3001 只监听 `127.0.0.1`，无需对公网开放。
+5. 防火墙/云安全组只需放行 22、80、443（当前服务器已启用 ufw 并放行，可用 `sudo ufw status` 确认）；后端 3001 只监听 `127.0.0.1`，无需对公网开放。
 
 > 若以后重新从仓库复制 nginx 配置覆盖 `/etc/nginx/sites-available/redbookgen`，会丢掉 certbot 写入的 443 配置；届时应先手工把证书路径合入仓库配置，或复制后重新执行 `sudo certbot --nginx -d <domain>`。
