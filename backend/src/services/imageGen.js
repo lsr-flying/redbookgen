@@ -6,9 +6,14 @@ import { fileURLToPath } from 'url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REF_IMAGES = path.resolve(__dirname, '../reference-images')
 
-// Same openai@4 / node-fetch keep-alive workaround as deepseek/index.js:
-// disable keep-alive to avoid ERR_STREAM_PREMATURE_CLOSE on this platform.
-const httpAgent = new https.Agent({ keepAlive: false })
+// Same openai@4 / node-fetch network workaround as deepseek/index.js:
+// no keep-alive (Premature close) and longer Happy Eyeballs timeout for the
+// unreachable IPv6 + slow IPv4 fallback on this server (ETIMEDOUT).
+const httpAgent = new https.Agent({
+  keepAlive: false,
+  autoSelectFamily: true,
+  autoSelectFamilyAttemptTimeout: 3000
+})
 
 async function loadRefImage(refImage) {
   if (refImage.startsWith('data:image/')) {

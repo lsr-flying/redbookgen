@@ -4,10 +4,16 @@ import { loadSkillMd, getFormatMarkersRule, getOutputFormat } from './base.js'
 import { getStylePrompt, getTonePrompt, getLayoutPrompt, getBasePrompt, getImageRequirements } from '../../prompts/index.js'
 import { DEFAULT_CONFIG } from './options.js'
 
-// openai@4 uses node-fetch@2 + agentkeepalive; on Debian 13 / Node 20,
-// keep-alive connections to api.deepseek.com (CloudFront) fail with
-// ERR_STREAM_PREMATURE_CLOSE, so disable keep-alive for the SDK's HTTP agent.
-const httpAgent = new https.Agent({ keepAlive: false })
+// openai@4 uses node-fetch@2 + agentkeepalive. On this Debian 13 / Node 20
+// server: (1) keep-alive connections to api.deepseek.com (CloudFront) fail
+// with ERR_STREAM_PREMATURE_CLOSE, and (2) Happy Eyeballs' 250ms per-attempt
+// timeout cuts off the slow IPv4 fallback while IPv6 is unreachable
+// (ETIMEDOUT "Connection error."), so disable keep-alive and allow more time.
+const httpAgent = new https.Agent({
+  keepAlive: false,
+  autoSelectFamily: true,
+  autoSelectFamilyAttemptTimeout: 3000
+})
 
 export async function buildSystemPrompt(config = {}) {
   const c = { ...DEFAULT_CONFIG, ...config }
