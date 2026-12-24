@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
+import { apiFetch } from '../lib/api.js'
 
 export function useBlog() {
   const [blogList, setBlogList] = useState([])
@@ -11,7 +12,7 @@ export function useBlog() {
 
   const fetchList = useCallback(async () => {
     try {
-      const res = await fetch('/api/blog')
+      const res = await apiFetch('/api/blog')
       const data = await res.json()
       setBlogList(data)
     } catch (e) {
@@ -21,7 +22,7 @@ export function useBlog() {
 
   const fetchBlog = useCallback(async (id) => {
     try {
-      const res = await fetch(`/api/blog/${id}`)
+      const res = await apiFetch(`/api/blog/${id}`)
       const data = await res.json()
       setCurrentBlog(data)
       return data
@@ -32,7 +33,7 @@ export function useBlog() {
   }, [])
 
     const recommendConfig = useCallback(async (prompt) => {
-    const res = await fetch("/api/blog/recommend", {
+    const res = await apiFetch("/api/blog/recommend", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt })
@@ -58,7 +59,7 @@ export function useBlog() {
       : '/api/blog/generate'
 
     try {
-      const res = await fetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, pagesCount: config.pagesCount || 7, config })
@@ -133,7 +134,7 @@ export function useBlog() {
     const updated = { ...currentBlog, ...updates }
     setCurrentBlog(updated)
     try {
-      await fetch(`/api/blog/${currentBlog.id}`, {
+      await apiFetch(`/api/blog/${currentBlog.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates)
@@ -148,7 +149,7 @@ export function useBlog() {
     if (!currentBlog) return
     setSavedMessage('保存中...')
     try {
-      await fetch(`/api/blog/${currentBlog.id}`, {
+      await apiFetch(`/api/blog/${currentBlog.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(currentBlog)
@@ -172,7 +173,7 @@ export function useBlog() {
 
   const deleteBlog = useCallback(async (id) => {
     try {
-      await fetch(`/api/blog/${id}`, { method: 'DELETE' })
+      await apiFetch(`/api/blog/${id}`, { method: 'DELETE' })
       if (currentBlog?.id === id) setCurrentBlog(null)
       fetchList()
     } catch (e) {
@@ -183,7 +184,7 @@ export function useBlog() {
   const exportBlog = useCallback(async (id) => {
     if (!currentBlog) return
     try {
-      const res = await fetch(`/api/blog/${id}/export`)
+      const res = await apiFetch(`/api/blog/${id}/export`)
       const html = await res.text()
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
       const url = URL.createObjectURL(blob)
@@ -203,7 +204,7 @@ export function useBlog() {
     form.append('image', file)
     form.append('pageId', pageId)
     try {
-      const res = await fetch(`/api/blog/${currentBlog.id}/image`, {
+      const res = await apiFetch(`/api/blog/${currentBlog.id}/image`, {
         method: 'POST',
         body: form
       })
@@ -216,7 +217,7 @@ export function useBlog() {
 
   const generateImage = useCallback(async (pageId, prompt, refImageUrl) => {
     if (!currentBlog) throw new Error('请先创建博客')
-    const res = await fetch(`/api/blog/${currentBlog.id}/generate-image`, {
+    const res = await apiFetch(`/api/blog/${currentBlog.id}/generate-image`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt, pageId, refImageUrl })

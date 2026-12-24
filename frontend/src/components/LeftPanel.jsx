@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react'
 import GenConfigModal from './GenConfigModal.jsx'
 import TopicSuggestModal from './TopicSuggestModal.jsx'
+import LogoutButton from './LogoutButton.jsx'
+import { apiFetch } from '../lib/api.js'
 
-export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
+export default function LeftPanel({ blog, onSelectBlog, onNewBlog, onLogout }) {
   const [input, setInput] = useState('')
   const [log, setLog] = useState([])
   const [showConfigModal, setShowConfigModal] = useState(false)
@@ -115,7 +117,7 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
 
   const handleSuggestTopic = async () => {
     try {
-      const res = await fetch('/api/blog/suggest-topics', { method: 'POST' })
+      const res = await apiFetch('/api/blog/suggest-topics', { method: 'POST' })
       const data = await res.json()
       return data.topics || []
     } catch { return [] }
@@ -139,7 +141,10 @@ export default function LeftPanel({ blog, onSelectBlog, onNewBlog }) {
     <div className="left-panel">
       <div className="panel-header">
         <h1>小红书生成器</h1>
-        <button className="btn btn-outline btn-sm" onClick={() => onNewBlog()}>+ 新建</button>
+        <div className="panel-header-actions">
+          <button className="btn btn-outline btn-sm" onClick={() => onNewBlog()}>+ 新建</button>
+          {onLogout && <LogoutButton onLogout={onLogout} />}
+        </div>
       </div>
 
       <div className="blog-selector">

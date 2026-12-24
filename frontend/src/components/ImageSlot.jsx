@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
 import ImageGenModal from './ImageGenModal.jsx'
+import { apiFetch } from '../lib/api.js'
 
 export default function ImageSlot({ page, onUpload, onUpdate, onGenerateImage }) {
   const fileInputRef = useRef(null)
@@ -19,7 +20,7 @@ export default function ImageSlot({ page, onUpload, onUpdate, onGenerateImage })
   const handleCopyImage = async (e) => {
     e.stopPropagation()
     try {
-      const res = await fetch(page.imageUrl)
+      const res = await apiFetch(page.imageUrl)
       const blob = await res.blob()
       await navigator.clipboard.write([
         new ClipboardItem({ [blob.type]: blob })

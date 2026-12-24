@@ -48,8 +48,19 @@ systemd:
 | `DOUBAO_API_KEY` | 否（仅 AI 图片生成需要） | 缺失时 `/api/blog/:id/generate-image` 返回 HTTP 503 JSON 错误。 |
 | `DOUBAO_BASE_URL` | 否 | 默认 `https://ark.cn-beijing.volces.com/api/v3` |
 | `DOUBAO_MODEL` | 否 | 默认 `doubao-seedream-4-5-251128` |
+| `AUTH_USERS` | 是（登录必需） | 登录用户列表，逗号分隔，每项格式 `<username>:scrypt:<saltHex>:<hashHex>`（用户名 `[A-Za-z0-9_.-]{1,64}`，16 字节随机盐、64 字节 scrypt 哈希，N=16384 r=8 p=1）。用 `node backend/scripts/hash-password.mjs <username>` 生成（从标准输入读取密码、不回显、不保存明文）。只写入服务器 `/opt/redbookgen/backend/.env`，不要提交真实值；模板占位符见 `backend/.env.example`。 |
+| `SESSION_SECRET` | 是（登录必需） | 签名会话 Cookie 的密钥，长随机字符串（如 `openssl rand -base64 48`）。只放在服务器 `.env`；轮换后所有会话失效。 |
+| `COOKIE_SECURE` | 否 | 默认 `false`（当前纯 HTTP）；启用 HTTPS 后设为 `true`，Cookie 才会带 `Secure`。HTTP 下设为 `true` 会导致浏览器不发送 Cookie、无法登录。 |
+| `SESSION_TTL_DAYS` | 否 | 会话有效期（天），默认 `7`（Cookie `Max-Age=604800`）。 |
 | `PORT` | 否 | 默认 `3001`（nginx 配置按 3001 代理，如改动需同步修改 nginx） |
 | `HOST` | 否 | 生产 systemd 单元设置 `127.0.0.1`；不设置时沿用 Node 默认监听所有网卡（本地开发用） |
+
+> 登录/会话说明：
+> - 当 `AUTH_USERS` 或 `SESSION_SECRET` 缺失/无效时后端**默认拒绝**（fail-closed）：`/api/health` 仍返回 200，受保护接口返回 `401 {"error":"未登录"}`，`POST /api/auth/login` 返回 `503 {"error":"登录服务未配置"}`。因此上线登录功能前，必须先由 owner 在服务器 `backend/.env` 中写入真实的 `AUTH_USERS` 与 `SESSION_SECRET`（占位符无效）。
+> - 会话保存在后端进程内存中；**每次后端重启/自动部署（`systemctl restart redbookgen-backend.service`）都会清空所有会话**，所有用户需要重新登录（前端会提示登录已过期）。修改 `AUTH_USERS` 或 `SESSION_SECRET` 也需要重启后端，同样会使现有会话失效。
+> - 当前为 HTTP-only：登录密码和会话 Cookie 在公网明文传输，属于已确认的 v1 风险；登录成功后 Cookie 为 `HttpOnly; SameSite=Lax; Path=/; Max-Age=604800`（host-only，`COOKIE_SECURE=false` 时不带 `Secure`）。部署 HTTPS 后把 `COOKIE_SECURE=true` 写入服务器 `.env` 并重启后端即可，无需改代码。
+> - 所有 `/api/blog/*`、`/api/reference-images`、`/data/images/*`、`/reference-images/*` 及未知 `/api/*` 均需要登录；仅 `/api/health`、`/` 前端静态资源和 `/api/auth/login` 公开。所有登录用户共享同一份数据（无按用户隔离）。导出的 HTML 通过浏览器访问受保护图片时也依赖当前登录 Cookie。
+> - 修改 `.env` 后执行 `sudo systemctl restart redbookgen-backend.service`。
 
 > 注意：`skill.md` 已改为仓库内普通文件（以前是指向本机绝对路径的软链接，在新克隆的服务器上会失效）。后端 `loadSkillMd()` 从仓库根目录读取它。
 
@@ -102,8 +113,13 @@ sudo -u redbook cp /opt/redbookgen/backend/.env.example /opt/redbookgen/backend/
 sudo -u redbook chmod 600 /opt/redbookgen/backend/.env
 sudo -u redbook nano /opt/redbookgen/backend/.env
 # 在 /opt/redbookgen/backend/.env 中填写：
+#   AUTH_USERS=superpower:scrypt:<saltHex>:<hashHex>   # 用 helper 生成，占位符无效
+#   SESSION_SECRET=<openssl rand -base64 48 的输出>
+#   COOKIE_SECURE=false       # HTTP 阶段保持 false；HTTPS 后改 true
 #   DEEPSEEK_API_KEY=sk-...
 #   DOUBAO_API_KEY=...        # 可选，AI 图片生成需要
+# 生成密码哈希（密码从标准输入读取、不回显、不落盘；可重复执行追加多个用户）：
+#   cd /opt/redbookgen && sudo -u redbook node backend/scripts/hash-password.mjs superpower
 # 改完 .env 后重启后端：sudo systemctl restart redbookgen-backend.service
 
 # 5. 安装 systemd 单元

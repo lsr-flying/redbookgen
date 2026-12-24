@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { apiFetch } from '../lib/api.js'
 
 export default function BatchImageGenModal({ pages, onClose, onGenerateOne }) {
   const [items, setItems] = useState([])
@@ -13,7 +14,7 @@ export default function BatchImageGenModal({ pages, onClose, onGenerateOne }) {
   const fileRef = useRef(null)
 
   useEffect(() => {
-    fetch('/api/reference-images').then(r => r.json()).then(d => {
+    apiFetch('/api/reference-images').then(r => r.json()).then(d => {
       setSysImages(d.images || [])
     }).catch(() => {})
     setItems(pages.map(p => ({
