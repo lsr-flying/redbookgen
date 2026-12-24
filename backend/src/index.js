@@ -1,11 +1,7 @@
 import 'dotenv/config'
-import express from 'express'
-import cors from 'cors'
-import fs from 'fs/promises'
 import net from 'node:net'
-import blogRouter from './routes/blog.js'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { createApp } from './app.js'
+import { getAuthConfig } from './auth/config.js'
 
 // Node's global fetch (undici) in blog.js' Doubao image download does not use
 // the custom https.Agent from services/deepseek/index.js and services/imageGen.js
@@ -14,33 +10,22 @@ import { fileURLToPath } from 'url'
 // unreachable IPv6 + slow IPv4 fallback on this server (ETIMEDOUT).
 net.setDefaultAutoSelectFamilyAttemptTimeout(3000)
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const app = express()
+const app = createApp()
 const PORT = process.env.PORT || 3001
 const HOST = process.env.HOST
 
-app.use(cors())
-app.use(express.json({ limit: '10mb' }))
-app.use('/data/images', express.static(path.resolve(__dirname, 'data/images')))
-app.use('/reference-images', express.static(path.resolve(__dirname, 'reference-images')))
-
-app.get('/api/reference-images', async (req, res) => {
-  try {
-    const data = await fs.readFile(path.resolve(__dirname, 'reference-images/index.json'), 'utf-8')
-    res.json(JSON.parse(data))
-  } catch (err) {
-    res.json({ images: [] })
-  }
-})
-
-app.use('/api/blog', blogRouter)
-
-app.get('/api/health', (req, res) => {
-  res.json({ ok: true, time: new Date().toISOString() })
-})
-
 const onListening = () => {
   console.log(`后端服务运行在 http://${HOST || 'localhost'}:${PORT}`)
+}
+
+const authConfig = getAuthConfig()
+if (authConfig.duplicateUserEntryCount > 0) {
+  console.warn(`AUTH_USERS 存在 ${authConfig.duplicateUserEntryCount} 条重复用户名条目：登录已禁用（fail-closed），请为每个用户只保留一条条目（替换而不是追加）`)
+} else if (authConfig.invalidUserEntryCount > 0) {
+  console.warn(`AUTH_USERS 有 ${authConfig.invalidUserEntryCount} 条无效条目已被忽略（登录仍可用，请检查配置）`)
+}
+if (!authConfig.configured) {
+  console.warn('登录认证未配置或配置无效（AUTH_USERS 缺失/无效，或 SESSION_SECRET 缺失/长度不足/为占位符）：/api/auth/login 将返回 503，受保护接口将返回 401')
 }
 
 if (HOST) {

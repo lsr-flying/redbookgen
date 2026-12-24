@@ -1,11 +1,54 @@
 import React, { useEffect, useState } from 'react'
 import { useBlog } from './hooks/useBlog.js'
+import { useAuth } from './hooks/useAuth.js'
 import LeftPanel from './components/LeftPanel.jsx'
 import RightPanel from './components/RightPanel.jsx'
+import LoginPage from './components/LoginPage.jsx'
+import LogoutButton from './components/LogoutButton.jsx'
 
 export default function App() {
+  const auth = useAuth()
+
+  if (auth.status === 'loading') {
+    return (
+      <div className="login-page">
+        <div className="auth-loading">
+          <div className="gen-spinner" />
+          <div>加载中...</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (auth.status === 'error') {
+    return (
+      <div className="login-page">
+        <div className="login-card auth-error-card">
+          <h2>无法访问服务</h2>
+          <div className="login-error" role="alert">{auth.error || '无法连接服务器，请稍后重试'}</div>
+          <button type="button" className="btn btn-primary login-submit" onClick={() => auth.retry()}>
+            重试
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (auth.status === 'unauthenticated') {
+    return <LoginPage onLogin={auth.login} expired={auth.expired} />
+  }
+
+  return <AuthenticatedApp onLogout={auth.logout} />
+}
+
+function AuthenticatedApp({ onLogout }) {
   const blog = useBlog()
   const [showWelcome, setShowWelcome] = useState(null)
+
+  const handleLogout = async () => {
+    await onLogout()
+    window.location.replace('/')
+  }
 
   useEffect(() => {
     if (showWelcome !== null) return
@@ -28,7 +71,10 @@ export default function App() {
       <div className="app">
         <div className="welcome-overlay">
           <div className="welcome-modal">
-            <h2>选择要编辑的博客</h2>
+            <div className="welcome-header">
+              <h2>选择要编辑的博客</h2>
+              <LogoutButton onLogout={handleLogout} />
+            </div>
             <div className="welcome-list">
               {blog.blogList.map(b => (
                 <div key={b.id} className="welcome-item" onClick={() => handleSelectBlog(b.id)}>
@@ -49,7 +95,12 @@ export default function App() {
 
   return (
     <div className="app">
-      <LeftPanel blog={blog} onSelectBlog={handleSelectBlog} onNewBlog={handleNewBlog} />
+      <LeftPanel
+        blog={blog}
+        onSelectBlog={handleSelectBlog}
+        onNewBlog={handleNewBlog}
+        onLogout={handleLogout}
+      />
       <RightPanel blog={blog} />
     </div>
   )

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
+import { apiFetch } from '../lib/api.js'
 
 function formatPrompt(text) {
   return (text || '').replace(/(前景层|中景层|背景层|前后层叠|画面氛围|互动情节|安全合规|【)/g, '\n$1').trim()
@@ -17,7 +18,7 @@ export default function ImageGenModal({ prompt, onClose, onGenerate, onSave }) {
   const fileRef = useRef(null)
 
   useEffect(() => {
-    fetch('/api/reference-images').then(r => r.json()).then(d => {
+    apiFetch('/api/reference-images').then(r => r.json()).then(d => {
       setSysImages(d.images || [])
     }).catch(() => {})
   }, [])

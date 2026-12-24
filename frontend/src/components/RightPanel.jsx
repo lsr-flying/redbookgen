@@ -3,6 +3,7 @@ import PreviewCard from './PreviewCard.jsx'
 import RichContent from './RichContent.jsx'
 import EditorToolbar from './EditorToolbar.jsx'
 import BatchImageGenModal from './BatchImageGenModal.jsx'
+import { apiFetch } from '../lib/api.js'
 
 export default function RightPanel({ blog }) {
   const [currentPage, setCurrentPage] = useState(0)
@@ -44,7 +45,7 @@ export default function RightPanel({ blog }) {
             {blog.savedMessage || '💾 保存'}
           </button>
             <button className="btn btn-outline" onClick={async () => {
-              const res = await fetch(`/api/blog/${blog.currentBlog.id}/export`)
+              const res = await apiFetch(`/api/blog/${blog.currentBlog.id}/export`)
               setPreviewHtml(await res.text())
             }}>👁 预览</button>
             <button className="btn btn-outline" onClick={() => setShowBatchImg(true)}>🖼️ 批量生成图片</button>
@@ -165,7 +166,7 @@ export default function RightPanel({ blog }) {
                 p.id === pageId ? { ...p, imageUrl: url } : p
               )
               blogRef.current = { ...blogRef.current, pages: updatedPages }
-              await fetch(`/api/blog/${blogRef.current.id}`, {
+              await apiFetch(`/api/blog/${blogRef.current.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ pages: updatedPages })

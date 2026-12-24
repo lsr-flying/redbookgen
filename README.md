@@ -39,9 +39,17 @@ cd redbookgen
 # 2. 安装依赖
 cd backend && npm install && cd ../frontend && npm install && cd ..
 
-# 3. 配置 API Key
+# 3. 配置环境变量（可从 backend/.env.example 复制为 backend/.env）
 # 编辑 backend/.env:
 # DEEPSEEK_API_KEY=sk-your-key-here
+# 登录功能必需（缺失/无效时后端 fail-closed：登录返回 503，受保护接口返回 401）：
+#   AUTH_USERS=<username>:scrypt:<saltHex>:<hashHex>
+#   SESSION_SECRET=<至少 32 字符的长随机串，如 openssl rand -base64 48 的输出>
+# 生成 AUTH_USERS 条目（密码从标准输入读取、不回显、不保存明文）：
+#   cd backend && node scripts/hash-password.mjs superpower
+# 注意：.env.example 中的占位符无效；为已有用户更换密码时替换其条目，
+# 不要追加同名条目（重复用户名会使登录 fail-closed）；所有登录用户共享同一份数据。
+# 本地 HTTP 开发保持 COOKIE_SECURE=false；启用 HTTPS 后设为 true。
 ```
 
 ### 启动
@@ -107,14 +115,20 @@ redbookgen/
 
 | Method | Path | 说明 |
 |--------|------|------|
-| GET | /api/blog | 博客列表 |
-| POST | /api/blog/generate | 生成博客 (SSE) |
-| GET | /api/blog/:id | 博客详情 |
-| PUT | /api/blog/:id | 更新博客 |
-| DELETE | /api/blog/:id | 删除博客 |
-| POST | /api/blog/:id/regenerate | 续改优化 (SSE) |
-| POST | /api/blog/:id/image | 上传图片 |
-| GET | /api/blog/:id/export | 导出 HTML |
+| GET | /api/health | 健康检查（公开，无需登录） |
+| POST | /api/auth/login | 登录（公开；`{username,password}`，成功设置 HttpOnly 会话 Cookie，失败 401，限流 429） |
+| POST | /api/auth/logout | 退出登录（清除并吊销当前会话 Cookie） |
+| GET | /api/auth/me | 当前登录会话（已登录 200，未登录 401） |
+| GET | /api/blog | 博客列表（需登录） |
+| POST | /api/blog/generate | 生成博客 (SSE，需登录) |
+| GET | /api/blog/:id | 博客详情（需登录） |
+| PUT | /api/blog/:id | 更新博客（需登录） |
+| DELETE | /api/blog/:id | 删除博客（需登录） |
+| POST | /api/blog/:id/regenerate | 续改优化 (SSE，需登录) |
+| POST | /api/blog/:id/image | 上传图片（需登录） |
+| GET | /api/blog/:id/export | 导出 HTML（需登录） |
+
+> 除 `GET /api/health` 和 `/api/auth/login|logout|me` 外，所有 `/api/blog/*`、`/api/reference-images`、`/data/images/*`、`/reference-images/*` 以及未知 `/api/*` 都需要登录 Cookie（未登录返回 `401 {"error":"未登录"}`）。登录相关环境变量与部署说明见 [`backend/.env.example`](backend/.env.example) 和 [`deploy/README.md`](deploy/README.md)。
 
 ## 文案格式标记
 
