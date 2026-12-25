@@ -1,0 +1,133 @@
+name: Deploy production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redbookgen-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy production via SSH forced command
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Deploy over SSH
+        shell: bash
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          missing=0
+          for name in DEPLOY_SSH_KEY DEPLOY_HOST DEPLOY_USER DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required deployment secret ${name} is not configured." >&2
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+          if [ "$DEPLOY_USER" != "root" ]; then
+            echo "::error::DEPLOY_USER must be root for this deployment contract." >&2
+            exit 1
+          fi
+
+          if [[ ! "$DEPLOY_HOST" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]{0,252}[A-Za-z0-9])?$ ]]; then
+            echo "::error::DEPLOY_HOST is not a valid hostname or IPv4 address." >&2
+            exit 1
+          fi
+
+          case "$DEPLOY_SSH_KEY" in
+            *"-----BEGIN "*"PRIVATE KEY-----"*) ;;
+            *)
+              echo "::error::DEPLOY_SSH_KEY does not look like a PEM/OpenSSH private key." >&2
+              exit 1
+              ;;
+          esac
+
+          if ! grep -Eq '^[^#[:space:]][^[:space:]]*[[:space:]]+(ssh-|ecdsa-|sk-ssh-)[^[:space:]]+[[:space:]]+[A-Za-z0-9+/=]+' <<< "$DEPLOY_KNOWN_HOSTS"; then
+            echo "::error::DEPLOY_KNOWN_HOSTS does not look like a pinned OpenSSH known_hosts entry." >&2
+            exit 1
+          fi
+
+          TMP_BASE="${RUNNER_TEMP:-/tmp}"
+          umask 077
+          TMP_DIR="$(mktemp -d "${TMP_BASE}/redbookgen-deploy.XXXXXXXX")"
+          cleanup() {
+            case "${TMP_DIR:-}" in
+              "${TMP_BASE}"/redbookgen-deploy.*)
+                rm -rf -- "$TMP_DIR"
+                ;;
+            esac
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+
+          chmod 700 "$TMP_DIR"
+          KEY_FILE="$TMP_DIR/deploy_key"
+          KNOWN_HOSTS_FILE="$TMP_DIR/known_hosts"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$KEY_FILE"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$KNOWN_HOSTS_FILE"
+          chmod 600 "$KEY_FILE" "$KNOWN_HOSTS_FILE"
+
+          if ! ssh-keygen -F "$DEPLOY_HOST" -f "$KNOWN_HOSTS_FILE" >/dev/null 2>&1; then
+            echo "::error::DEPLOY_KNOWN_HOSTS has no pinned entry for DEPLOY_HOST." >&2
+            exit 1
+          fi
+
+          # CheckHostIP=no avoids an extra IP association check while StrictHostKeyChecking=yes and pinned UserKnownHostsFile still verify the host key.
+          set +e
+          timeout --signal=TERM --kill-after=15s 720s ssh \
+            -F /dev/null \
+            -T \
+            -n \
+            -i "$KEY_FILE" \
+            -p 22 \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$KNOWN_HOSTS_FILE" \
+            -o GlobalKnownHostsFile=/dev/null \
+            -o UpdateHostKeys=no \
+            -o CheckHostIP=no \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=4 \
+            -o PreferredAuthentications=publickey \
+            -o PasswordAuthentication=no \
+            -o KbdInteractiveAuthentication=no \
+            -o PubkeyAuthentication=yes \
+            -o ClearAllForwardings=yes \
+            -o ForwardAgent=no \
+            -o PermitLocalCommand=no \
+            -o RequestTTY=no \
+            "${DEPLOY_USER}@${DEPLOY_HOST}"
+          rc=$?
+          set -e
+          case "$rc" in
+            0)
+              echo "Deployment SSH forced command completed successfully."
+              ;;
+            124|137)
+              echo "::error::Deployment SSH session timed out after 720 seconds." >&2
+              exit "$rc"
+              ;;
+            *)
+              echo "::error::Deployment SSH forced command failed with exit code ${rc}." >&2
+              exit "$rc"
+              ;;
+          esac
