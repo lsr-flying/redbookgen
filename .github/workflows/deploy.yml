@@ -89,6 +89,7 @@ jobs:
             exit 1
           fi
 
+          # CheckHostIP=no avoids an extra IP association check while StrictHostKeyChecking=yes and pinned UserKnownHostsFile still verify the host key.
           set +e
           timeout --signal=TERM --kill-after=15s 720s ssh \
             -F /dev/null \
